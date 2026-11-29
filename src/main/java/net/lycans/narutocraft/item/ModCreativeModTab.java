@@ -22,6 +22,19 @@ public class ModCreativeModTab {
                     .displayItems((itemDisplayParameters, output) -> {
                         output.accept((ModItens.CHAKRA_METAL));
                         output.accept((ModItens.RAW_CHAKRA_METAL));
+                        output.accept(ModItens.SCROLL_MISSION_D);
+                        output.accept(ModItens.BLADE_CHAKA);
+                        output.accept(ModItens.BOMB_KUNAI);
+                        output.accept(ModItens.GIANT_SHURIKEN);
+                        output.accept(ModItens.HIRAMEKAREI);
+                        output.accept(ModItens.KUBIKIRIBOCHO);
+                        output.accept(ModItens.KUNAI);
+                        output.accept(ModItens.NUIBARI);
+                        output.accept(ModItens.PAPER_BOMB);
+                        output.accept(ModItens.SAMEHADA);
+                        output.accept(ModItens.SENBON);
+                        output.accept(ModItens.SHURIKEN);
+                        output.accept(ModItens.THREE_POINTS_KUNAI);
                         output.accept((ModItens.FOOD_PILL));
                     }).build());
 

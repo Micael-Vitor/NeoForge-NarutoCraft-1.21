@@ -1,14 +1,33 @@
 {
+  "item.narutocraft.blade_chakra": "Blade Chakra",
+  "item.narutocraft.bomb_kunai": "Bomb Kunai",
+  "item.narutocraft.giant_shuriken": "Giant Shuriken",
+  "item.narutocraft.hiramekarei": "Hiramekarei",
+  "item.narutocraft.kubikiribocho": "kubikiribocho",
   "item.narutocraft.kunai": "Kunai",
-  "item.narutocraft.raw_chakra_metal":"Raw de Metal Chakra",
-  "item.narutocraft.chakra_metal":"Metal Chakra",
-  "item.narutocraft.food_pill": "Pilula de comida",
+  "item.narutocraft.nuibari": "Nuibari",
+  "item.narutocraft.paper_bomb": "Paper Bomb",
+  "item.narutocraft.samehada": "Samehada",
+  "item.narutocraft.senbon": "Senbon",
+  "item.narutocraft.shuriken": "Shuriken",
+  "item.narutocraft.tanto": "Tanto",
+  "item.narutocraft.three_points_kunai": "Three Points Kunai",
 
 
-  "block.narutocraft.chakra_metal_block": "Bloco de Metal Chakra",
-  "block.narutocraft.chakra_metal_ore": "Minério de Metal Chakra",
-  "block.narutocraft.chakra_metal_deepslate_ore": "Minério de deepslate de Metal Chakra",
 
-  "creativetab.narutocraft.ninja_items": "Itens Ninjas",
-  "creativetab.narutocraft.ninja_blocks": "Naruto Blocos"
+  "item.narutocraft.scroll_mission_d": "Scroll Mission D",
+
+
+  "item.narutocraft.chakra_metal":"Chakra Metal",
+  "item.narutocraft.raw_chakra_metal":"Raw Chakra Metal",
+
+
+  "item.narutocraft.food_pill": "Food Pill",
+
+
+  "block.narutocraft.chakra_metal_block": "Chakra Metal Block",
+  "block.narutocraft.chakra_metal_deepslate_ore": "Deepslate Chakra Metal Ore",
+
+  "creativetab.narutocraft.ninja_items": "Ninja Items",
+  "creativetab.narutocraft.ninja_blocks": "Naruto Blocks"
 }

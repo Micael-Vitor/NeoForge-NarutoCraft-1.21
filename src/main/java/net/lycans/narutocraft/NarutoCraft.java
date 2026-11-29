@@ -1,6 +1,7 @@
 package net.lycans.narutocraft;
 
 import net.lycans.narutocraft.block.ModBlocks;
+import net.lycans.narutocraft.component.ModDataComponent;
 import net.lycans.narutocraft.item.ModCreativeModTab;
 import net.lycans.narutocraft.item.ModItens;
 import org.slf4j.Logger;
@@ -55,8 +56,11 @@ public class NarutoCraft {
         NeoForge.EVENT_BUS.register(this);
 
         ModCreativeModTab.register(modEventBus);
+
         ModItens.register(modEventBus);
         ModBlocks.register(modEventBus);
+
+        ModDataComponent.register(modEventBus);
 
 
         // Register the item to a creative tab
@@ -72,14 +76,10 @@ public class NarutoCraft {
     // Add the example block item to the building block tab
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
         if(event.getTabKey() == CreativeModeTabs.INGREDIENTS){
-            event.accept(ModItens.KUNAI);
-            event.accept(ModItens.RAW_CHAKRA_METAL);
-            event.accept(ModItens.CHAKRA_METAL);
         }
 
         if(event.getTabKey() == CreativeModeTabs.BUILDING_BLOCKS){
-            event.accept(ModBlocks.CHAKRA_METAL_BLOCK);
-            event.accept(ModBlocks.CHAKRA_METAL_ORE);
+
         }
     }
 

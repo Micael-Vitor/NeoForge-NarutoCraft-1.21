@@ -2,9 +2,12 @@ package net.lycans.narutocraft.datagen;
 
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.block.ModBlocks;
+import net.lycans.narutocraft.component.MissionsData;
+import net.lycans.narutocraft.item.ModItens;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.tags.ItemTagsProvider;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.tags.BlockTags;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -21,6 +24,18 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
     @Override
     protected void addTags(HolderLookup.Provider provider) {
+        tag(ItemTags.SWORDS)
+                .add(ModItens.BLADE_CHAKA.get())
+                .add(ModItens.KUNAI.get())
+                .add(ModItens.TANTO.get())
+                .add(ModItens.THREE_POINTS_KUNAI.get())
+
+
+                .add(ModItens.HIRAMEKAREI.get())
+                .add(ModItens.KUBIKIRIBOCHO.get())
+                .add(ModItens.NUIBARI.get())
+                .add(ModItens.SAMEHADA.get());
+
 
     }
 }
