@@ -2,6 +2,7 @@ package net.lycans.narutocraft.item;
 
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.item.custom.Food_Pill;
+import net.lycans.narutocraft.item.custom.ModTwoHands;
 import net.lycans.narutocraft.item.custom.ScrollMissionItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
@@ -42,9 +43,27 @@ public class ModItens {
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
 
+
     public static final DeferredItem<SwordItem> HIRAMEKAREI = ITEMS.register("hiramekarei",
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
+
+    public static final DeferredItem<Item> KABUTOWARI_AXE = ITEMS.register("kabutowari_axe",
+            () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
+
+    public static final DeferredItem<Item> KABUTOWARI_HAMMER = ITEMS.register("kabutowari_hammer",
+            () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
+
+    public static final DeferredItem<Item> RIGHT_KIBA = ITEMS.register("right_kiba",
+            () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
+
+    public static final DeferredItem<Item> LEFT_KIBA = ITEMS.register("left_kiba",
+            () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
+
     public static final DeferredItem<SwordItem> KUBIKIRIBOCHO = ITEMS.register("kubikiribocho",
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));

@@ -79,6 +79,10 @@ public class ModItemModelProvider extends ItemModelProvider {
         handheldItem(ModItens.THREE_POINTS_KUNAI.get());
 
         largeHandheldItem(ModItens.HIRAMEKAREI.get(), 1.4f, 1.4f, 5.5f);
+        largeHandheldItem(ModItens.KABUTOWARI_AXE.get(), 1.4f, 1.4f, 5.5f);
+        largeHandheldItem(ModItens.KABUTOWARI_HAMMER.get(), 1.4f, 1.4f, 5.5f);
+        largeHandheldItem(ModItens.RIGHT_KIBA.get(), 1.4f, 1.4f, 5.5f);
+        largeHandheldItem(ModItens.LEFT_KIBA.get(), 1.4f, 1.4f, 5.5f);
         largeHandheldItem(ModItens.NUIBARI.get(), 1.4f, 1.4f, 5.5f);
         largeHandheldItem(ModItens.SAMEHADA.get(), 1.7f, 1.7f, 6f);
         largeHandheldItem(ModItens.KUBIKIRIBOCHO.get(), 1.4f, 1.4f, 5.5f);

@@ -27,6 +27,10 @@ public class ModCreativeModTab {
                         output.accept(ModItens.BOMB_KUNAI);
                         output.accept(ModItens.GIANT_SHURIKEN);
                         output.accept(ModItens.HIRAMEKAREI);
+                        output.accept(ModItens.KABUTOWARI_AXE);
+                        output.accept(ModItens.KABUTOWARI_HAMMER);
+                        output.accept(ModItens.RIGHT_KIBA);
+                        output.accept(ModItens.LEFT_KIBA);
                         output.accept(ModItens.KUBIKIRIBOCHO);
                         output.accept(ModItens.KUNAI);
                         output.accept(ModItens.NUIBARI);
@@ -44,7 +48,6 @@ public class ModCreativeModTab {
                     .title(Component.translatable("creativetab.narutocraft.ninja_blocks"))
                     .displayItems((itemDisplayParameters, output) -> {
                         output.accept(ModBlocks.CHAKRA_METAL_BLOCK);
-                        output.accept(ModBlocks.CHAKRA_METAL_ORE);
                         output.accept(ModBlocks.CHAKRA_METAL_DEEPSLATE_ORE);
                     }).build());
 

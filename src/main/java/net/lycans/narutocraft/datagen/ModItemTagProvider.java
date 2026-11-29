@@ -32,7 +32,11 @@ public class ModItemTagProvider extends ItemTagsProvider {
 
 
                 .add(ModItens.HIRAMEKAREI.get())
+                .add(ModItens.KABUTOWARI_HAMMER.get())
+                .add(ModItens.KABUTOWARI_AXE.get())
                 .add(ModItens.KUBIKIRIBOCHO.get())
+                .add(ModItens.LEFT_KIBA.get())
+                .add(ModItens.RIGHT_KIBA.get())
                 .add(ModItens.NUIBARI.get())
                 .add(ModItens.SAMEHADA.get());
 
