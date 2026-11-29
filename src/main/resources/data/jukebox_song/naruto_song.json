@@ -1,0 +1,8 @@
+{
+  "compartator_output": 15,
+  "description": {
+    "tranlate": "item.narutocraft.naruto_song_music_disc.desc"
+  },
+  "lenght_in_seconds": 162.0,
+  "sound_event": "narutocraft:naruto_song"
+}

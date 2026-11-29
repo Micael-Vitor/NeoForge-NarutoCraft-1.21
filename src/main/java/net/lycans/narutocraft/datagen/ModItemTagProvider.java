@@ -38,8 +38,15 @@ public class ModItemTagProvider extends ItemTagsProvider {
                 .add(ModItens.LEFT_KIBA.get())
                 .add(ModItens.RIGHT_KIBA.get())
                 .add(ModItens.NUIBARI.get())
-                .add(ModItens.SAMEHADA.get());
+                .add(ModItens.SAMEHADA.get())
+                .add(ModItens.SHIBUKI.get());
 
+
+        this.tag(ItemTags.TRIMMABLE_ARMOR)
+                .add(ModItens.NARUTO_HELMET.get())
+                .add(ModItens.NARUTO_CHESTPLATE.get())
+                .add(ModItens.NARUTO_LEGGINGS.get())
+                .add(ModItens.NARUTO_BOOTS.get());
 
     }
 }

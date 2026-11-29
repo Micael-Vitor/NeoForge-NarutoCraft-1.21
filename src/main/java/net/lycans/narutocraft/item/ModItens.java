@@ -4,6 +4,9 @@ import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.item.custom.Food_Pill;
 import net.lycans.narutocraft.item.custom.ModTwoHands;
 import net.lycans.narutocraft.item.custom.ScrollMissionItem;
+import net.lycans.narutocraft.sound.ModSounds;
+import net.minecraft.world.food.Foods;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
 import net.neoforged.bus.api.IEventBus;
@@ -24,6 +27,8 @@ public class ModItens {
             ()-> new Item(new Item.Properties()));
     public static final DeferredItem<Item> PAPER_BOMB = ITEMS.register("paper_bomb",
             ()-> new Item(new Item.Properties()));
+    public static final DeferredItem<Item> SMOKE_BOMB = ITEMS.register("smoke_bomb",
+            ()-> new Item(new Item.Properties()));
 
 
     public static final DeferredItem<SwordItem> BLADE_CHAKA = ITEMS.register("blade_chakra",
@@ -39,6 +44,10 @@ public class ModItens {
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
     public static final DeferredItem<SwordItem> THREE_POINTS_KUNAI = ITEMS.register("three_points_kunai",
+            ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
+
+    public static final DeferredItem<SwordItem> GUNBAI = ITEMS.register("gunbai",
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
@@ -76,6 +85,10 @@ public class ModItens {
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
+    public static final DeferredItem<SwordItem> SHIBUKI = ITEMS.register("shibuki",
+            ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
+                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
+
 
 
 
@@ -90,8 +103,63 @@ public class ModItens {
     public static final DeferredItem<Item> SCROLL_MISSION_D = ITEMS.register("scroll_mission_d",
             ()-> new ScrollMissionItem(new Item.Properties()));
 
+
+
     public static final DeferredItem<Food_Pill> FOOD_PILL = ITEMS.register("food_pill",
             () -> new Food_Pill(Food_Pill.FOOD_PILL, Food_Pill.DEFAULT_COOLDOWN_TICKS));
+
+    public static final DeferredItem<Item> BLOOD_PILL = ITEMS.register("blood_pill",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.blood_pill)));
+
+    public static final DeferredItem<Item> CHAKRA_PILL = ITEMS.register("chakra_pill",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.chakra_pill)));
+
+    public static final DeferredItem<Item> SPINACH_PILL = ITEMS.register("spinach_pill",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.spinach_pill)));
+
+    public static final DeferredItem<Item> CURRY_PILL = ITEMS.register("curry_pill",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.curry_pill)));
+
+    public static final DeferredItem<Item> PEPER_PILL = ITEMS.register("peper_pill",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.peper_pill)));
+
+    public static final DeferredItem<Item> RAMEN = ITEMS.register("ramen",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.ramen)));
+
+    public static final DeferredItem<Item> DANGO = ITEMS.register("dango",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.dango)));
+
+    public static final DeferredItem<Item> ONIGIRI = ITEMS.register("onigiri",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.onigiri)));
+
+    public static final DeferredItem<Item> BENTO = ITEMS.register("bento",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.bento)));
+
+    public static final DeferredItem<Item> COREAN_BARBECUE = ITEMS.register("corean_barbecue",
+            ()-> new Item(new Item.Properties().food(ModFoodProperties.corean_barbecue)));
+
+
+
+
+    public static final DeferredItem<ArmorItem> NARUTO_HELMET = ITEMS.register("naruto_helmet",
+            ()-> new ArmorItem(ModArmorMaterials.NARUTO_CLOTHES, ArmorItem.Type.HELMET,
+                    new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(19))));
+
+    public static final DeferredItem<ArmorItem> NARUTO_CHESTPLATE = ITEMS.register("naruto_chestplate",
+            ()-> new ArmorItem(ModArmorMaterials.NARUTO_CLOTHES, ArmorItem.Type.CHESTPLATE,
+                    new Item.Properties().durability(ArmorItem.Type.CHESTPLATE.getDurability(19))));
+
+    public static final DeferredItem<ArmorItem> NARUTO_LEGGINGS = ITEMS.register("naruto_leggings",
+            ()-> new ArmorItem(ModArmorMaterials.NARUTO_CLOTHES, ArmorItem.Type.LEGGINGS,
+                    new Item.Properties().durability(ArmorItem.Type.LEGGINGS.getDurability(19))));
+
+    public static final DeferredItem<ArmorItem> NARUTO_BOOTS = ITEMS.register("naruto_boots",
+            ()-> new ArmorItem(ModArmorMaterials.NARUTO_CLOTHES, ArmorItem.Type.BOOTS,
+                    new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(19))));
+
+
+    public static final DeferredItem<Item> NARUTO_SONG_MUSIC_DISC = ITEMS.register("naruto_song_music_disc",
+            ()-> new Item(new Item.Properties().jukeboxPlayable(ModSounds.NARUTO_SONG_KEY).stacksTo(1)));
 
 
 

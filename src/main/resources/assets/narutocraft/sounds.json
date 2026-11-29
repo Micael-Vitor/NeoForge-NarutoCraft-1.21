@@ -1,0 +1,10 @@
+{
+  "naruto_song": {
+    "sounds": [
+      {
+        "name": "narutocraft_naruto_song",
+        "stream": true
+      }
+    ]
+  }
+}

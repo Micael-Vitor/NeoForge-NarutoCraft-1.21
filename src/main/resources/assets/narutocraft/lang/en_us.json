@@ -1,16 +1,19 @@
 {
   "item.narutocraft.blade_chakra": "Blade Chakra",
   "item.narutocraft.bomb_kunai": "Bomb Kunai",
+  "item.narutocraft.smoke_bomb": "Smoke Bomb",
   "item.narutocraft.giant_shuriken": "Giant Shuriken",
+  "item.narutocraft.gunbai": "Gunbai",
   "item.narutocraft.hiramekarei": "Hiramekarei",
   "item.narutocraft.kabutowari_axe": "Kabutowari",
   "item.narutocraft.kabutowari_hammer": "Kabutowari",
-  "item.narutocraft.kiba_direita": "Right Kiba",
-  "item.narutocraft.kiba_esquerda": "Left Kiba",
+  "item.narutocraft.right_kiba": "Right Kiba",
+  "item.narutocraft.left_kiba": "Left Kiba",
   "item.narutocraft.kubikiribocho": "Kubikiribocho",
   "item.narutocraft.kunai": "Kunai",
   "item.narutocraft.nuibari": "Nuibari",
   "item.narutocraft.paper_bomb": "Paper Bomb",
+  "item.narutocraft.shibuki": "Shibuki",
   "item.narutocraft.samehada": "Samehada",
   "item.narutocraft.senbon": "Senbon",
   "item.narutocraft.shuriken": "Shuriken",
@@ -20,6 +23,8 @@
 
 
   "item.narutocraft.scroll_mission_d": "Scroll Mission D",
+  "item.narutocraft.naruto_song_music_disc": "Naruto Song Music Disc",
+  "item.narutocraft.naruto_song_music_disc.desc": "Naruto - Naruto Song Music Disc(CC0)",
 
 
   "item.narutocraft.chakra_metal":"Chakra Metal",
@@ -27,11 +32,26 @@
 
 
   "item.narutocraft.food_pill": "Food Pill",
+  "item.narutocraft.blood_pill": "Blood Pill",
+  "item.narutocraft.chakra_pill": "Chakra Pill",
+  "item.narutocraft.spinach_pill": "Spinach Pill",
+  "item.narutocraft.curry_pill": "Curry Pill",
+  "item.narutocraft.peper_pill": "Peper Pill",
+  "item.narutocraft.dango": "Dango",
+  "item.narutocraft.onigiri": "Onigiri",
+  "item.narutocraft.bento": "Bento",
+  "item.narutocraft.corean_barbecue": "Corean barbecue",
 
 
   "block.narutocraft.chakra_metal_block": "Chakra Metal Block",
   "block.narutocraft.chakra_metal_deepslate_ore": "Deepslate Chakra Metal Ore",
 
   "creativetab.narutocraft.ninja_items": "Ninja Items",
-  "creativetab.narutocraft.ninja_blocks": "Naruto Blocks"
+  "creativetab.narutocraft.ninja_blocks": "Naruto Blocks",
+
+  "item.narutocraft.naruto_helmet": "Naruto Helmet",
+  "item.narutocraft.naruto_chestplate": "Naruto Chestplate",
+  "item.narutocraft.naruto_leggings": "Naruto Leggings",
+  "item.narutocraft.naruto_boots": "Naruto Boots"
+
 }
