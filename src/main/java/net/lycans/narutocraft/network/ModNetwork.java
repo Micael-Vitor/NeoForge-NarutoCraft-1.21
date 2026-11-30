@@ -1,0 +1,35 @@
+package net.lycans.narutocraft.network;
+
+import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.stats.ModAttachments;
+import net.lycans.narutocraft.stats.PlayerStats;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+// Registra os pacotes de rede no barramento do mod (bus = MOD)
+@EventBusSubscriber(modid = NarutoCraft.MODID, bus = EventBusSubscriber.Bus.MOD)
+public class ModNetwork {
+
+    @SubscribeEvent
+    public static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        // Versão "1" do protocolo de rede do mod
+        PayloadRegistrar registrar = event.registrar("1");
+
+        // Registra o pacote Servidor -> Cliente
+        registrar.playToClient(
+                SyncPlayerStatsPayload.TYPE,
+                SyncPlayerStatsPayload.STREAM_CODEC,
+                SyncPlayerStatsPayload::handleOnClient
+        );
+    }
+
+    // Método auxiliar: lê os stats atuais do jogador no servidor e envia para o cliente dele
+    public static void syncToPlayer(ServerPlayer player) {
+        PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
+        PacketDistributor.sendToPlayer(player, new SyncPlayerStatsPayload(stats));
+    }
+}

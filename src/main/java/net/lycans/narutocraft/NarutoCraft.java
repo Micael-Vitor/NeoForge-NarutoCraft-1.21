@@ -2,8 +2,10 @@ package net.lycans.narutocraft;
 
 import net.lycans.narutocraft.block.ModBlocks;
 import net.lycans.narutocraft.component.ModDataComponent;
+import net.lycans.narutocraft.effect.ModEffects;
 import net.lycans.narutocraft.item.ModCreativeModTab;
 import net.lycans.narutocraft.item.ModItens;
+import net.lycans.narutocraft.stats.ModAttachments;
 import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
@@ -61,6 +63,8 @@ public class NarutoCraft {
         ModBlocks.register(modEventBus);
 
         ModDataComponent.register(modEventBus);
+        ModEffects.register(modEventBus);
+        ModAttachments.register(modEventBus);
 
 
         // Register the item to a creative tab

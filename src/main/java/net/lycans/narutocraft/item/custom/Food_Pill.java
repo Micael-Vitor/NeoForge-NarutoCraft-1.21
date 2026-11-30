@@ -44,10 +44,19 @@ public class Food_Pill extends Item {
             if (livingEntity.getHealth() < livingEntity.getMaxHealth()) {
                 livingEntity.setHealth(livingEntity.getMaxHealth());
             }
+            // Restaura o Chakra instantaneamente no servidor e sincroniza com o cliente
+            if (livingEntity instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+                var stats = serverPlayer.getData(net.lycans.narutocraft.stats.ModAttachments.PLAYER_STATS);
+                int instantRestore = Math.max(20, stats.chakra() / 2);
+                var updated = stats.restoreChakra(instantRestore);
+                serverPlayer.setData(net.lycans.narutocraft.stats.ModAttachments.PLAYER_STATS, updated);
+                net.lycans.narutocraft.network.ModNetwork.syncToPlayer(serverPlayer);
+            }
 
             if (livingEntity instanceof Player player && CooldownTicks > 0) {
                 player.getCooldowns().addCooldown(this, CooldownTicks);
             }
+
         }
 
         return result;
