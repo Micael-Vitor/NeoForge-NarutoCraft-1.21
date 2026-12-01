@@ -57,19 +57,19 @@ public class ModItens {
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
-    public static final DeferredItem<Item> KABUTOWARI_AXE = ITEMS.register("kabutowari_axe",
+    public static final DeferredItem<SwordItem> KABUTOWARI_AXE = ITEMS.register("kabutowari_axe",
             () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
 
-    public static final DeferredItem<Item> KABUTOWARI_HAMMER = ITEMS.register("kabutowari_hammer",
+    public static final DeferredItem<SwordItem> KABUTOWARI_HAMMER = ITEMS.register("kabutowari_hammer",
             () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
 
-    public static final DeferredItem<Item> RIGHT_KIBA = ITEMS.register("right_kiba",
+    public static final DeferredItem<SwordItem> RIGHT_KIBA = ITEMS.register("right_kiba",
             () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
 
-    public static final DeferredItem<Item> LEFT_KIBA = ITEMS.register("left_kiba",
+    public static final DeferredItem<SwordItem> LEFT_KIBA = ITEMS.register("left_kiba",
             () -> new ModTwoHands(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f))));
 

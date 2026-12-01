@@ -78,6 +78,8 @@ public class ModItemModelProvider extends ItemModelProvider {
                 .texture("layer0", modLoc("item/" + id.getPath()));
     }
 
+
+
     @Override
     protected void registerModels() {
         basicItem(ModItens.RAW_CHAKRA_METAL.get());
