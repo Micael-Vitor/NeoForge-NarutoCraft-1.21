@@ -30,8 +30,10 @@
   "item.narutocraft.chakra_metal":"Chakra Metal",
   "item.narutocraft.raw_chakra_metal":"Raw Chakra Metal",
 
-  "effect.narutocraft.chakra_regen": "chakra Regen",
+  "effect.narutocraft.chakra_regen": "Chakra Regen",
   "item.minecraft.potion.effect.chakra_potion":"Chakra Potion",
+  "item.minecraft.lingering_potion.effect.chakra_potion":"Chakra Lingering Potion",
+  "item.minecraft.splash_potion_effect.chakra_potion":"Chakra Splash Potion",
 
 
   "item.narutocraft.food_pill": "Food Pill",
@@ -51,6 +53,7 @@
 
   "creativetab.narutocraft.ninja_items": "Ninja Items",
   "creativetab.narutocraft.ninja_blocks": "Naruto Blocks",
+  "creativetab.narutocraft.naruto_foods": "Naruto Foods11",
 
   "armors.narutocraft.naruto_helmet": "Naruto Helmet",
   "armors.narutocraft.naruto_chestplate": "Naruto Chestplate",
