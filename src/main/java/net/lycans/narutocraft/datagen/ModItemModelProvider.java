@@ -113,6 +113,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
         handheldItem(ModItens.BLADE_CHAKA.get());
         handheldItem(ModItens.KUNAI.get());
+
         handheldItem(ModItens.TANTO.get());
         handheldItem(ModItens.THREE_POINTS_KUNAI.get());
         handheldItem(ModItens.GUNBAI.get());

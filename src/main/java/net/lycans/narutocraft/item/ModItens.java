@@ -1,11 +1,10 @@
 package net.lycans.narutocraft.item;
 
 import net.lycans.narutocraft.NarutoCraft;
-import net.lycans.narutocraft.item.custom.Food_Pill;
-import net.lycans.narutocraft.item.custom.ModTwoHands;
-import net.lycans.narutocraft.item.custom.ScrollMissionItem;
+import net.lycans.narutocraft.entity.custom.Giant_Shuriken_Entity;
+import net.lycans.narutocraft.entity.custom.ShurikenEntity;
+import net.lycans.narutocraft.item.custom.*;
 import net.lycans.narutocraft.sound.ModSounds;
-import net.minecraft.world.food.Foods;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SwordItem;
@@ -17,10 +16,15 @@ public class ModItens {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(NarutoCraft.MODID);
 
 
-    public static final DeferredItem<Item> SHURIKEN = ITEMS.register("shuriken",
-            ()-> new Item(new Item.Properties()));
-    public static final DeferredItem<Item> GIANT_SHURIKEN = ITEMS.register("giant_shuriken",
-            ()-> new Item(new Item.Properties()));
+    public static final DeferredItem<ModThrowableItem> SHURIKEN = ITEMS.register(
+            "shuriken",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(32), ShurikenEntity::new, 1.7F, 10));
+
+    public static final DeferredItem<ModThrowableItem> GIANT_SHURIKEN = ITEMS.register(
+            "giant_shuriken",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), Giant_Shuriken_Entity::new, 1.7F, 20));
+
+
     public static final DeferredItem<Item> SENBON = ITEMS.register("senbon",
             ()-> new Item(new Item.Properties()));
     public static final DeferredItem<Item> BOMB_KUNAI = ITEMS.register("bomb_kunai",
@@ -39,9 +43,14 @@ public class ModItens {
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
                     .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
 
-    public static final DeferredItem<SwordItem> KUNAI = ITEMS.register("kunai",
-            ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
-                    .attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5f ))));
+    public static final DeferredItem<ModThrowableSwordItem> KUNAI = ITEMS.register(
+            "kunai",
+            () -> new ModThrowableSwordItem(
+                    ModToollTiers.CHAKRA_METAL,
+                    new Item.Properties().attributes(SwordItem.createAttributes(ModToollTiers.CHAKRA_METAL, 11, -1.5F)),
+                    1.6F, 20));
+
+
 
     public static final DeferredItem<SwordItem> THREE_POINTS_KUNAI = ITEMS.register("three_points_kunai",
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()
