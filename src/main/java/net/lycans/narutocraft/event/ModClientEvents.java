@@ -20,5 +20,6 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.BOMB_KUNAI.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(ModEntities.SENBON.get(),
                 context -> new ScaledThrownItemRenderer<>(context, 0.7f));
+        event.registerEntityRenderer(ModEntities.SMOKE_BOMB.get(), ThrownItemRenderer::new);
     }
 }

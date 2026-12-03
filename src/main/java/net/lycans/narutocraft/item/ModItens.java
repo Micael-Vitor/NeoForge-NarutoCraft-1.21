@@ -1,10 +1,7 @@
 package net.lycans.narutocraft.item;
 
 import net.lycans.narutocraft.NarutoCraft;
-import net.lycans.narutocraft.entity.custom.BombKunaiEntity;
-import net.lycans.narutocraft.entity.custom.GiantShurikenEntityMod;
-import net.lycans.narutocraft.entity.custom.SenbonEntityMod;
-import net.lycans.narutocraft.entity.custom.ShurikenEntityMod;
+import net.lycans.narutocraft.entity.custom.*;
 import net.lycans.narutocraft.item.custom.*;
 import net.lycans.narutocraft.sound.ModSounds;
 import net.minecraft.world.item.ArmorItem;
@@ -34,12 +31,14 @@ public class ModItens {
 
     public static final DeferredItem<ModThrowableItem> BOMB_KUNAI = ITEMS.register(
             "bomb_kunai",
-            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), BombKunaiEntity::new, 1.5F, 40)
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), BombKunaiEntity::new, 1.5F, 40));
+
+    public static final DeferredItem<ModThrowableItem> SMOKE_BOMB = ITEMS.register(
+            "smoke_bomb",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), SmokeBombEntity::new, 1.3F, 15)
     );
 
     public static final DeferredItem<Item> PAPER_BOMB = ITEMS.register("paper_bomb",
-            ()-> new Item(new Item.Properties()));
-    public static final DeferredItem<Item> SMOKE_BOMB = ITEMS.register("smoke_bomb",
             ()-> new Item(new Item.Properties()));
 
 

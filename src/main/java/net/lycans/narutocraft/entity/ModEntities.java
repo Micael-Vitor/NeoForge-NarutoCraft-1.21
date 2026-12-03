@@ -69,6 +69,14 @@ public class ModEntities {
                     .updateInterval(10)
                     .build("bomb_kunai"));
 
+    public static final Supplier<EntityType<SmokeBombEntity>> SMOKE_BOMB = ENTITY_TYPE.register(
+            "smoke_bomb",
+            () -> EntityType.Builder.<SmokeBombEntity>of(SmokeBombEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("smoke_bomb"));
+
 
 
 
