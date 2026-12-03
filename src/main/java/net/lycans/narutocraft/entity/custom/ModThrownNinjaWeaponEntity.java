@@ -11,7 +11,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 
-public abstract class ThrownNinjaWeaponEntity extends ThrowableItemProjectile {
+public abstract class ModThrownNinjaWeaponEntity extends ThrowableItemProjectile {
 
     // Dano base fácil de ajustar depois no balanceamento
     private float baseDamage = 4.0F;
@@ -19,11 +19,11 @@ public abstract class ThrownNinjaWeaponEntity extends ThrowableItemProjectile {
     // Controla se já dropou o item para evitar duplicar drop em múltiplas colisões no mesmo tick
     private boolean hasDroppedItem = false;
 
-    protected ThrownNinjaWeaponEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
+    protected ModThrownNinjaWeaponEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);
     }
 
-    protected ThrownNinjaWeaponEntity(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity shooter, Level level) {
+    protected ModThrownNinjaWeaponEntity(EntityType<? extends ThrowableItemProjectile> entityType, LivingEntity shooter, Level level) {
         super(entityType, shooter, level);
     }
 

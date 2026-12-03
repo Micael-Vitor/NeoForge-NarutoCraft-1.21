@@ -9,20 +9,20 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 // Entidade concreta da shuriken arremessável no mundo, reaproveitando a base ThrownNinjaWeaponEntity
-public class ShurikenEntity extends ThrownNinjaWeaponEntity {
+public class ShurikenEntityMod extends ModThrownNinjaWeaponEntity {
 
     // Construtor usado pelo registro do EntityType e pelo cliente ao sincronizar a entidade
-    public ShurikenEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
+    public ShurikenEntityMod(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);
         // Ajuste rápido do dano base da shuriken quando você for balancear
-        setBaseDamage(3.0F);
+        setBaseDamage(6.0F);
     }
 
     // Construtor usado ao lançar a shuriken a partir de quem atirou (ex.: player)
-    public ShurikenEntity(LivingEntity shooter, Level level) {
+    public ShurikenEntityMod(LivingEntity shooter, Level level) {
         super(ModEntities.SHURIKEN.get(), shooter, level);
         // Mantém o mesmo dano base configurado na entidade
-        setBaseDamage(3.0F);
+        setBaseDamage(6.0F);
     }
 
     @Override

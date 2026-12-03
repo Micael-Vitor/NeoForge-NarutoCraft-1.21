@@ -9,17 +9,17 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
 // Entidade concreta da shuriken gigante herdando a base ThrownNinjaWeaponEntity
-public class Giant_Shuriken_Entity extends ThrownNinjaWeaponEntity {
+public class GiantShurikenEntityMod extends ModThrownNinjaWeaponEntity {
 
-    public Giant_Shuriken_Entity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
+    public GiantShurikenEntityMod(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);
         // Ajuste rápido do dano base da shuriken gigante quando for balancear
-        setBaseDamage(8.0F);
+        setBaseDamage(10.0F);
     }
 
-    public Giant_Shuriken_Entity(LivingEntity shooter, Level level) {
+    public GiantShurikenEntityMod(LivingEntity shooter, Level level) {
         super(ModEntities.GIANT_SHURIKEN.get(), shooter, level);
-        setBaseDamage(8.0F);
+        setBaseDamage(10.0F);
     }
 
     @Override

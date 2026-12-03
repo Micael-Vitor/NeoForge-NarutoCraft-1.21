@@ -1,8 +1,10 @@
 package net.lycans.narutocraft.item;
 
 import net.lycans.narutocraft.NarutoCraft;
-import net.lycans.narutocraft.entity.custom.Giant_Shuriken_Entity;
-import net.lycans.narutocraft.entity.custom.ShurikenEntity;
+import net.lycans.narutocraft.entity.custom.BombKunaiEntity;
+import net.lycans.narutocraft.entity.custom.GiantShurikenEntityMod;
+import net.lycans.narutocraft.entity.custom.SenbonEntityMod;
+import net.lycans.narutocraft.entity.custom.ShurikenEntityMod;
 import net.lycans.narutocraft.item.custom.*;
 import net.lycans.narutocraft.sound.ModSounds;
 import net.minecraft.world.item.ArmorItem;
@@ -18,17 +20,23 @@ public class ModItens {
 
     public static final DeferredItem<ModThrowableItem> SHURIKEN = ITEMS.register(
             "shuriken",
-            () -> new ModThrowableItem(new Item.Properties().stacksTo(32), ShurikenEntity::new, 1.7F, 10));
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(32), ShurikenEntityMod::new, 1.5F, 10));
 
     public static final DeferredItem<ModThrowableItem> GIANT_SHURIKEN = ITEMS.register(
             "giant_shuriken",
-            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), Giant_Shuriken_Entity::new, 1.7F, 20));
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), GiantShurikenEntityMod::new, 1.0F, 20));
+
+    public static final DeferredItem<ModThrowableItem> SENBON = ITEMS.register(
+            "senbon",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(64), SenbonEntityMod::new, 2F, 5));
 
 
-    public static final DeferredItem<Item> SENBON = ITEMS.register("senbon",
-            ()-> new Item(new Item.Properties()));
-    public static final DeferredItem<Item> BOMB_KUNAI = ITEMS.register("bomb_kunai",
-            ()-> new Item(new Item.Properties()));
+
+    public static final DeferredItem<ModThrowableItem> BOMB_KUNAI = ITEMS.register(
+            "bomb_kunai",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), BombKunaiEntity::new, 1.5F, 40)
+    );
+
     public static final DeferredItem<Item> PAPER_BOMB = ITEMS.register("paper_bomb",
             ()-> new Item(new Item.Properties()));
     public static final DeferredItem<Item> SMOKE_BOMB = ITEMS.register("smoke_bomb",

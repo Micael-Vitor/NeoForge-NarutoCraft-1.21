@@ -8,15 +8,16 @@ import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 
-public class KunaiEntity extends ThrownNinjaWeaponEntity {
 
-    public KunaiEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
+public class KunaiEntityMod extends ModThrownNinjaWeaponEntity {
+
+    public KunaiEntityMod(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);
         // Ajuste o dano base da kunai por aqui quando quiser balancear
         setBaseDamage(4.0F);
     }
 
-    public KunaiEntity(LivingEntity shooter, Level level) {
+    public KunaiEntityMod(LivingEntity shooter, Level level) {
         super(ModEntities.KUNAI.get(), shooter, level);
         setBaseDamage(4.0F);
     }

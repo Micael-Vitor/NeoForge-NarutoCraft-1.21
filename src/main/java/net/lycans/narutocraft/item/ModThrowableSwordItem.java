@@ -1,6 +1,6 @@
 package net.lycans.narutocraft.item;
 
-import net.lycans.narutocraft.entity.custom.KunaiEntity;
+import net.lycans.narutocraft.entity.custom.KunaiEntityMod;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
@@ -46,7 +46,7 @@ public class ModThrowableSwordItem extends SwordItem {
 
         // Cria e lança a entidade apenas no servidor
         if (!level.isClientSide) {
-            KunaiEntity kunai = new KunaiEntity(player, level);
+            KunaiEntityMod kunai = new KunaiEntityMod(player, level);
             kunai.setItem(stack.copyWithCount(1));
             kunai.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, this.throwVelocity, 1.0F);
             level.addFreshEntity(kunai);
