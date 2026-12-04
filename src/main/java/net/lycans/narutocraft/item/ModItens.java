@@ -31,15 +31,20 @@ public class ModItens {
 
     public static final DeferredItem<ModThrowableItem> BOMB_KUNAI = ITEMS.register(
             "bomb_kunai",
-            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), BombKunaiEntity::new, 1.5F, 40));
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), BombKunaiEntity::new, 1.5F, 50));
 
     public static final DeferredItem<ModThrowableItem> SMOKE_BOMB = ITEMS.register(
             "smoke_bomb",
-            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), SmokeBombEntity::new, 1.3F, 15));
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), SmokeBombEntity::new, 1.3F, 50));
 
     public static final DeferredItem<PaperBombItem> PAPER_BOMB = ITEMS.register(
             "paper_bomb",
             () -> new PaperBombItem(new Item.Properties().stacksTo(16)));
+
+    public static final DeferredItem<ModThrowableItem> LIGHT_BOMB = ITEMS.register(
+            "light_bomb",
+            () -> new ModThrowableItem(new Item.Properties().stacksTo(16), LightBombEntity::new, 1.4F, 20));
+
 
     public static final DeferredItem<SwordItem> BLADE_CHAKA = ITEMS.register("blade_chakra",
             ()-> new SwordItem(ModToollTiers.CHAKRA_METAL, new Item.Properties()

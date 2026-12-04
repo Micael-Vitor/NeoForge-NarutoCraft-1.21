@@ -85,6 +85,13 @@ public class ModEntities {
                     .updateInterval(2)
                     .build("paper_bomb"));
 
+    public static final Supplier<EntityType<LightBombEntity>> LIGHT_BOMB = ENTITY_TYPE.register(
+            "light_bomb",
+            () -> EntityType.Builder.<LightBombEntity>of(LightBombEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build("light_bomb"));
 
 
 

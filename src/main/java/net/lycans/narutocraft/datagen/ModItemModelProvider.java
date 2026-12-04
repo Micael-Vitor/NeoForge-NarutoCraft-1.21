@@ -88,6 +88,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
         basicItem(ModItens.BOMB_KUNAI.get());
         basicItem(ModItens.SMOKE_BOMB.get());
+        basicItem(ModItens.LIGHT_BOMB.get());
         basicItem(ModItens.PAPER_BOMB.get());
         basicItem(ModItens.SHURIKEN.get());
         basicItem(ModItens.GIANT_SHURIKEN.get());

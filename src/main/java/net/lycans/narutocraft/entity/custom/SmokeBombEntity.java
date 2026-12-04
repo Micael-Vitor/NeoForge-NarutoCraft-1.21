@@ -15,8 +15,8 @@ import net.minecraft.world.phys.HitResult;
 public class SmokeBombEntity extends ThrowableItemProjectile {
 
     // Variáveis centralizadas para facilitar o balanceamento depois
-    private float cloudRadius = 6.0F;
-    private int cloudDurationTicks = 1200; // 7 segundos (1200 ticks = 1 minuto)
+    private float cloudRadius = 9.0F;
+    private int cloudDurationTicks = 160; // (180 ticks = 7 segundos)
 
     public SmokeBombEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);
@@ -52,6 +52,7 @@ public class SmokeBombEntity extends ThrowableItemProjectile {
             smokeCloud.setRadiusPerTick(0.0F);
             smokeCloud.setDuration(this.cloudDurationTicks);
             smokeCloud.setWaitTime(0);
+
 
             // Desativa o efeito interno padrão da AreaEffectCloud para que o SmokeCloudEntity
             // controle quem recebe o efeito (respeitando affectOwner)

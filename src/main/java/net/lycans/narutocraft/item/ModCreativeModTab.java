@@ -26,6 +26,7 @@ public class ModCreativeModTab {
                         output.accept(ModItens.BLADE_CHAKA);
                         output.accept(ModItens.BOMB_KUNAI);
                         output.accept(ModItens.SMOKE_BOMB);
+                        output.accept(ModItens.LIGHT_BOMB);
                         output.accept(ModItens.GIANT_SHURIKEN);
                         output.accept(ModItens.GUNBAI);
                         output.accept(ModItens.HIRAMEKAREI);
