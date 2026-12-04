@@ -15,8 +15,8 @@ import net.minecraft.world.phys.HitResult;
 public class SmokeBombEntity extends ThrowableItemProjectile {
 
     // Variáveis centralizadas para facilitar o balanceamento depois
-    private float cloudRadius = 4.0F;
-    private int cloudDurationTicks = 140; // 7 segundos (20 ticks = 1 segundo)
+    private float cloudRadius = 6.0F;
+    private int cloudDurationTicks = 1200; // 7 segundos (1200 ticks = 1 minuto)
 
     public SmokeBombEntity(EntityType<? extends ThrowableItemProjectile> entityType, Level level) {
         super(entityType, level);

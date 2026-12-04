@@ -1,6 +1,7 @@
 package net.lycans.narutocraft.event;
 
 import net.lycans.narutocraft.entity.ModEntities;
+import net.lycans.narutocraft.entity.client.PaperBombRenderer;
 import net.lycans.narutocraft.entity.client.ScaledThrownItemRenderer;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
@@ -21,5 +22,6 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.SENBON.get(),
                 context -> new ScaledThrownItemRenderer<>(context, 0.7f));
         event.registerEntityRenderer(ModEntities.SMOKE_BOMB.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(ModEntities.PAPER_BOMB.get(), PaperBombRenderer::new);
     }
 }
