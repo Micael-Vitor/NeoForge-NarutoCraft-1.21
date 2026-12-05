@@ -19,7 +19,7 @@ public class GuardCrosshairOverlay {
 
     // Textura 16x16 do ícone de escudo em assets/narutocraft/textures/gui/guard_shield.png
     private static final ResourceLocation SHIELD_ICON =
-            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/gui/guard_shield.png");
+            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/item/guard_shield.png");
 
     // Variáveis centralizadas para ajuste rápido de tamanho e posição na tela
     private static final int ICON_SIZE = 12;      // Tamanho do ícone desenhado na tela (px)

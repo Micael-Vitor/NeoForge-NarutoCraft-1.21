@@ -13,29 +13,46 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 @EventBusSubscriber(modid = NarutoCraft.MODID, bus = EventBusSubscriber.Bus.GAME)
 public class ModDefenseHandler {
 
-    // Variáveis centralizadas para ajuste rápido de balanceamento
-    private static final double BASE_GUARD_REDUCTION = 0.0D;   // Redução base só por defender (ex.: 0.10 = 10%)
-    private static final float MAX_DAMAGE_REDUCTION = 0.85F;   // Teto máximo de redução (ex.: 0.85 = 85%)
-    private static final float MIN_FINAL_DAMAGE = 0.0F;       // Dano mínimo residual após defesa
+    // =========================================================
+    // BALANCEAMENTO RÁPIDO (altere apenas estes valores)
+    // =========================================================
+
+    // Defesa normal (sem segurar o botão de defender)
+    private static final double NORMAL_ATTRIBUTE_SCALE = 1.0D;     // Parcela do atributo usada sem guarda
+    private static final double MAX_NORMAL_REDUCTION = 0.50D;     // Teto normal (ex.: 0.50 = 50%)
+
+    // Defesa ativa (segurando o botão de defender)
+    private static final double GUARD_ATTRIBUTE_MULTIPLIER = 1.5D; // Multiplicador sobre o atributo ao defender
+    private static final double GUARD_FLAT_BONUS = 0.10D;           // Bônus percentual extra ao defender (ex.: +10%)
+    private static final double MAX_GUARD_REDUCTION = 0.85D;      // Teto defendendo (ex.: 0.85 = 85%)
+
+    // Dano mínimo residual (0.0F = sem piso forçado além do teto)
+    private static final float MIN_FINAL_DAMAGE = 0.0F;
+
+    // =========================================================
 
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide || !(entity instanceof Player player)) {
+        if (entity.level().isClientSide) {
             return;
         }
 
-        // Só reduz dano se o jogador estiver segurando o botão direito para defender
-        if (!GuardStateHandler.isGuarding(player)) {
-            return;
+        AttributeInstance attr = entity.getAttribute(ModAttributes.DEFENSE_PERCENT);
+        double attrValue = (attr != null) ? Math.max(0.0D, attr.getValue()) : 0.0D;
+
+        boolean isGuarding = (entity instanceof Player player) && GuardStateHandler.isGuarding(player);
+
+        double reductionDouble = 0.0D;
+        if (isGuarding) {
+            reductionDouble = (attrValue * GUARD_ATTRIBUTE_MULTIPLIER) + GUARD_FLAT_BONUS;
+            reductionDouble = Math.max(0.0D, Math.min(MAX_GUARD_REDUCTION, reductionDouble));
+        } else {
+            reductionDouble = attrValue * NORMAL_ATTRIBUTE_SCALE;
+            reductionDouble = Math.max(0.0D, Math.min(MAX_NORMAL_REDUCTION, reductionDouble));
         }
 
-        AttributeInstance attr = player.getAttribute(ModAttributes.DEFENSE_PERCENT);
-        double attrPercent = (attr != null) ? attr.getValue() : 0.0D;
-
-        double totalPercent = BASE_GUARD_REDUCTION + attrPercent;
-        float reduction = (float) Math.max(0.0D, Math.min(MAX_DAMAGE_REDUCTION, totalPercent));
-
+        float reduction = (float) reductionDouble;
         if (reduction <= 0.0F) {
             return;
         }
@@ -49,16 +66,17 @@ public class ModDefenseHandler {
 
         event.setAmount(finalDamage);
 
-        // Feedback sonoro curto de bloqueio
-        player.level().playSound(
-                null,
-                player.getX(),
-                player.getY(),
-                player.getZ(),
-                SoundEvents.SHIELD_BLOCK,
-                SoundSource.PLAYERS,
-                0.7F,
-                1.1F
-        );
+        if (isGuarding && entity instanceof Player player) {
+            player.level().playSound(
+                    null,
+                    player.getX(),
+                    player.getY(),
+                    player.getZ(),
+                    SoundEvents.SHIELD_BLOCK,
+                    SoundSource.PLAYERS,
+                    0.7F,
+                    1.1F
+            );
+        }
     }
 }

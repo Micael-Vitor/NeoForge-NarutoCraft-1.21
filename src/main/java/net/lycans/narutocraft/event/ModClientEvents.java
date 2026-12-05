@@ -3,11 +3,14 @@ package net.lycans.narutocraft.event;
 import net.lycans.narutocraft.entity.ModEntities;
 import net.lycans.narutocraft.entity.client.PaperBombRenderer;
 import net.lycans.narutocraft.entity.client.ScaledThrownItemRenderer;
+import net.lycans.narutocraft.entity.client.gui.NarutoHudOverlay;
 import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 @EventBusSubscriber(modid = "narutocraft", bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public class ModClientEvents {
@@ -25,4 +28,20 @@ public class ModClientEvents {
         event.registerEntityRenderer(ModEntities.PAPER_BOMB.get(), PaperBombRenderer::new);
         event.registerEntityRenderer(ModEntities.LIGHT_BOMB.get(), ThrownItemRenderer::new);
     }
+
+    @SubscribeEvent
+    public static void registerGuiLayers(RegisterGuiLayersEvent event) {
+        // Registra sua HUD principal acima da Hotbar
+        event.registerAbove(VanillaGuiLayers.HOTBAR, NarutoHudOverlay.ID, new NarutoHudOverlay());
+
+        // Se você mantiver o GuardCrosshairOverlay, ele pode continuar onde está,
+        // pois é uma camada diferente (crosshair vs layer).
+        // Caso prefira, você pode integrar a lógica do escudo dentro desta nova HUD.
+    }
+
+    @SubscribeEvent
+    public static void registerKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
+        event.register(net.lycans.narutocraft.client.ModKeyBindings.TRANSFORM_KEY);
+    }
+
 }

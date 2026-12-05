@@ -86,4 +86,7 @@ public class StatAttributeApplier {
             );
         }
     }
+
+    public static void apply(ServerPlayer target, PlayerStats freshStats) {
+    }
 }

@@ -2,6 +2,7 @@ package net.lycans.narutocraft.comands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.network.ModNetwork;
 import net.lycans.narutocraft.stats.ModAttachments;
@@ -9,6 +10,7 @@ import net.lycans.narutocraft.stats.PlayerStats;
 import net.lycans.narutocraft.stats.StatAttributeApplier;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -51,6 +53,12 @@ public class ModComands {
                                 .then(Commands.literal("chakra")
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 999))
                                                 .executes(ctx -> upgradeStat(ctx.getSource().getPlayerOrException(), "chakra", IntegerArgumentType.getInteger(ctx, "amount"))))))
+
+                        // /ncstats reset [jogador] -> repõe os atributos para PlayerStats.DEFAULT
+                        .then(Commands.literal("reset")
+                                .executes(ctx -> resetStats(ctx, ctx.getSource().getPlayerOrException()))
+                                .then(Commands.argument("target", EntityArgument.player())
+                                        .executes(ctx -> resetStats(ctx, EntityArgument.getPlayer(ctx, "target")))))
         );
     }
 
@@ -91,7 +99,6 @@ public class ModComands {
     private static int upgradeStat(ServerPlayer player, String statName, int amount) {
         PlayerStats current = player.getData(ModAttachments.PLAYER_STATS);
 
-
         // Impede gastar mais pontos do que o jogador possui
         if (current.tp() < amount) {
             player.sendSystemMessage(Component.literal("Pontos insuficientes! Disponíveis: " + current.tp()));
@@ -118,5 +125,22 @@ public class ModComands {
 
         player.sendSystemMessage(Component.literal("Upou " + statName + " em +" + amount + "!"));
         return showInfo(player);
+    }
+
+    private static int resetStats(CommandContext<CommandSourceStack> context, ServerPlayer target) {
+        PlayerStats freshStats = PlayerStats.DEFAULT;
+        target.setData(ModAttachments.PLAYER_STATS, freshStats);
+        ModNetwork.syncToPlayer(target);
+        StatAttributeApplier.applyTo(target);
+
+        if (target.getHealth() > target.getMaxHealth()) {
+            target.setHealth(target.getMaxHealth());
+        }
+
+        context.getSource().sendSuccess(
+                () -> Component.literal("Atributos resetados para " + target.getName().getString() + "!"),
+                true
+        );
+        return 1;
     }
 }
