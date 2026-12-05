@@ -27,19 +27,14 @@ public class ModComands {
 
         dispatcher.register(
                 Commands.literal("ncstats")
-                        // /ncstats info -> exibe stats salvos e valores reais calculados no jogador
                         .then(Commands.literal("info")
                                 .executes(ctx -> showInfo(ctx.getSource().getPlayerOrException())))
-
-                        // /ncstats addpoints <quantidade> -> dá pontos livres para testar distribuição
                         .then(Commands.literal("addpoints")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(1, 999))
                                         .executes(ctx -> addPoints(
                                                 ctx.getSource().getPlayerOrException(),
                                                 IntegerArgumentType.getInteger(ctx, "amount")
                                         ))))
-
-                        // /ncstats upgrade <atributo> <quantidade> -> gasta pontos livres no atributo escolhido
                         .then(Commands.literal("upgrade")
                                 .then(Commands.literal("strength")
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 999))
@@ -53,8 +48,6 @@ public class ModComands {
                                 .then(Commands.literal("chakra")
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(1, 999))
                                                 .executes(ctx -> upgradeStat(ctx.getSource().getPlayerOrException(), "chakra", IntegerArgumentType.getInteger(ctx, "amount"))))))
-
-                        // /ncstats reset [jogador] -> repõe os atributos para PlayerStats.DEFAULT
                         .then(Commands.literal("reset")
                                 .executes(ctx -> resetStats(ctx, ctx.getSource().getPlayerOrException()))
                                 .then(Commands.argument("target", EntityArgument.player())
@@ -65,7 +58,6 @@ public class ModComands {
     private static int showInfo(ServerPlayer player) {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
 
-        // Valores finais reais após modificadores do Minecraft/mod
         double realMaxHealth = player.getMaxHealth();
         double realAttackDamage = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         double realArmor = player.getArmorValue();
@@ -99,7 +91,6 @@ public class ModComands {
     private static int upgradeStat(ServerPlayer player, String statName, int amount) {
         PlayerStats current = player.getData(ModAttachments.PLAYER_STATS);
 
-        // Impede gastar mais pontos do que o jogador possui
         if (current.tp() < amount) {
             player.sendSystemMessage(Component.literal("Pontos insuficientes! Disponíveis: " + current.tp()));
             return 0;
@@ -113,12 +104,10 @@ public class ModComands {
             default -> current;
         };
 
-        // Persiste no attachment e já atualiza os atributos no servidor
         player.setData(ModAttachments.PLAYER_STATS, updated);
         ModNetwork.syncToPlayer(player);
         StatAttributeApplier.applyTo(player);
 
-        // Atualiza vida atual ao subir vitalidade para facilitar enxergar o aumento na barra de corações
         if ("vitality".equals(statName)) {
             player.setHealth(player.getMaxHealth());
         }

@@ -28,10 +28,7 @@ public class ClientForgeEvents {
         wasTransformKeyDown = isTransformKeyDown;
 
         if (Screen.hasAltDown()) {
-            // Para de carregar avanço enquanto segura ALT
             ClientTransformState.tickCharging(false);
-
-            // ALT + tecla de transformar (G): regride 1 estágio por pressionamento
             if (justPressed) {
                 ClientTransformState.regressStage();
             }

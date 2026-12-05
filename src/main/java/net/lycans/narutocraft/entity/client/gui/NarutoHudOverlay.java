@@ -89,8 +89,8 @@ public class NarutoHudOverlay implements LayeredDraw.Layer {
         int currentChakra = Math.max(0, stats.currentChakra());
         int maxChakra = Math.max(1, stats.chakra());
 
-        int currentStamina = readCurrentStamina(mc);
-        int maxStamina = Math.max(1, readMaxStamina(mc));
+        int currentStamina = readCurrentStamina();
+        int maxStamina = Math.max(1, readMaxStamina());
 
         // Estado da transformação cíclica
         int currentStage = ClientTransformState.getCurrentStage();
@@ -190,16 +190,15 @@ public class NarutoHudOverlay implements LayeredDraw.Layer {
     }
 
     private static PlayerStats resolvePlayerStats() {
-        // Troque get() pelo nome exato do getter estático da tua classe ClientStatsData
         PlayerStats synced = ClientStatsData.get();
         return synced != null ? synced : PlayerStats.DEFAULT;
     }
 
-    private static int readCurrentStamina(Minecraft mc) {
+    private static int readCurrentStamina() {
         return 80;
     }
 
-    private static int readMaxStamina(Minecraft mc) {
+    private static int readMaxStamina() {
         return 100;
     }
 
@@ -249,7 +248,7 @@ public class NarutoHudOverlay implements LayeredDraw.Layer {
             return;
         }
 
-        // Desenha o ícone na primeira forma (base)
+        // Desenha o ícone base/primeira forma
         guiGraphics.blit(iconTex, x, y, 0, 0, displaySize, displaySize, texSize, texSize);
 
         // Enquanto houver transformações disponíveis e estiver carregando, preenche de baixo para cima

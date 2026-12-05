@@ -67,10 +67,10 @@ public class StatAttributeApplier {
         // Evita que a vida atual fique maior que a nova vida máxima caso algum bônus seja reduzido
         if (player.getHealth() > player.getMaxHealth()) {
             player.setHealth(player.getMaxHealth());
+        }
 
         if (player instanceof ServerPlayer serverPlayer) {
             ModNetwork.syncToPlayer(serverPlayer);
-            }
         }
     }
 
@@ -88,5 +88,8 @@ public class StatAttributeApplier {
     }
 
     public static void apply(ServerPlayer target, PlayerStats freshStats) {
+        if (target.level().isClientSide()) return;
+        target.setData(ModAttachments.PLAYER_STATS, freshStats);
+        applyTo(target);
     }
 }
