@@ -89,8 +89,8 @@ public class NarutoHudOverlay implements LayeredDraw.Layer {
         int currentChakra = Math.max(0, stats.currentChakra());
         int maxChakra = Math.max(1, stats.chakra());
 
-        int currentStamina = readCurrentStamina();
-        int maxStamina = Math.max(1, readMaxStamina());
+        int currentStamina = Math.max(0, stats.currentStamina());
+        int maxStamina = Math.max(1, stats.stamina());
 
         // Estado da transformação cíclica
         int currentStage = ClientTransformState.getCurrentStage();
@@ -192,14 +192,6 @@ public class NarutoHudOverlay implements LayeredDraw.Layer {
     private static PlayerStats resolvePlayerStats() {
         PlayerStats synced = ClientStatsData.get();
         return synced != null ? synced : PlayerStats.DEFAULT;
-    }
-
-    private static int readCurrentStamina() {
-        return 80;
-    }
-
-    private static int readMaxStamina() {
-        return 100;
     }
 
     private static float clampRatio(int current, int max) {
