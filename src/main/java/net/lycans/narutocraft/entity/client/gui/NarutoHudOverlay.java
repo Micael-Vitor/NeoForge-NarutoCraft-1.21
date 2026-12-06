@@ -1,6 +1,7 @@
 package net.lycans.narutocraft.entity.client.gui;
 
 import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.client.ModKeyBindings;
 import net.lycans.narutocraft.network.ClientStatsData;
 import net.lycans.narutocraft.stats.PlayerStats;
 import net.lycans.narutocraft.stats.VitalityHealthHandler;
@@ -14,36 +15,42 @@ import net.minecraft.resources.ResourceLocation;
 public class NarutoHudOverlay {
 
     // =========================================================
-    // BALANCEAMENTO RÁPIDO: POSIÇÃO, BARRAS E ÍCONE (Ajuste fácil)
+    // BALANCEAMENTO RÁPIDO: POSIÇÃO, PAINEL E CORES (Ajuste fácil)
     // =========================================================
     public static final ResourceLocation ID =
             ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "naruto_stats_hud");
 
-    public static final ResourceLocation TRANSFORM_ICON =
-            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/gui/transform_icon.png");
+    public static final ResourceLocation HUD_STATS_TEXTURE =
+            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/gui/hud_stats.png");
 
-    private static final int HUD_X = 10;
-    private static final int HUD_Y = 10;
+    // Tamanho da textura HUD_STATS.png e borda para 9-slice
+    private static final int TEX_WIDTH = 64;
+    private static final int TEX_HEIGHT = 64;
+    private static final int BORDER_SIZE = 4;
 
-    private static final int BAR_WIDTH = 130;
+    private static final int PANEL_X = 10;
+    private static final int PANEL_Y = 10;
+    private static final int PANEL_WIDTH = 162;
+    private static final int PANEL_HEIGHT = 86;
+
+    private static final int BAR_X = PANEL_X + 9;
+    private static final int BAR_WIDTH = 144;
     private static final int BAR_HEIGHT = 11;
-    private static final int BAR_SPACING = 15;
+    private static final int BAR_SPACING = 14;
 
-    // Ícone de transformação ao lado das barras
-    private static final int TRANSFORM_ICON_SIZE = 24;
-    private static final int TRANSFORM_ICON_GAP = 6;
-    private static final int TRANSFORM_ICON_OFFSET_Y = 0;
-
-    private static final int BG_COLOR = 0xAA14141A;
-    private static final int BORDER_COLOR = 0xFF3A3A4A;
-    private static final int HP_COLOR = 0xFFE53935;
-    private static final int CHAKRA_COLOR = 0xFF1E88E5;
-    private static final int STAMINA_COLOR = 0xFFFDD835;
-    private static final int TEXT_COLOR = 0xFFFFFFFF;
+    private static final int BAR_BG = 0xCC202026;
+    private static final int HP_COLOR = 0xFFD32F2F;
+    private static final int CHAKRA_COLOR = 0xFF1976D2;
+    private static final int STAMINA_COLOR = 0xFFFBC02D;
+    private static final int BAR_TEXT_COLOR = 0xFFFFFFFF;
+    private static final int STAT_TEXT_COLOR = 0xFF1B1B1F;
 
     public static void renderLayer(GuiGraphics guiGraphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) {
+            return;
+        }
+        if (!ModKeyBindings.isHudVisible()) {
             return;
         }
 
@@ -53,13 +60,11 @@ public class NarutoHudOverlay {
         int maxHealth = Math.max(1, (int) Math.round(
                 VitalityHealthHandler.calculateMaxHealth(stats, mc.player.getMaxHealth())
         ));
-
         double rawCurrent = VitalityHealthHandler.getCurrentHealth(mc.player, stats);
         float vanillaMax = mc.player.getMaxHealth();
         if (maxHealth > vanillaMax && mc.player.getHealth() >= vanillaMax - 0.01F && rawCurrent <= vanillaMax) {
             rawCurrent = maxHealth;
         }
-
         int currentHealth = Math.max(0, Math.min(maxHealth, (int) Math.round(rawCurrent)));
 
         int currentChakra = Math.max(0, stats.currentChakra());
@@ -68,26 +73,38 @@ public class NarutoHudOverlay {
         int currentStamina = Math.max(0, stats.currentStamina());
         int maxStamina = Math.max(1, stats.stamina());
 
-        int y = HUD_Y;
+        // Painel base usando HUD_STATS.png (compatível com GuiGraphics do NeoForge 1.21.1)
+        guiGraphics.blit(
+                HUD_STATS_TEXTURE,
+                PANEL_X,
+                PANEL_Y,
+                0.0F,
+                0.0F,
+                PANEL_WIDTH,
+                PANEL_HEIGHT,
+                PANEL_WIDTH,
+                PANEL_HEIGHT
+        );
 
-        // Barra 1: Vida (texto dentro da barra)
-        drawBarWithCenteredText(guiGraphics, font, HUD_X, y, "HP", currentHealth, maxHealth, HP_COLOR);
+        int y = PANEL_Y + 8;
+        drawBar(guiGraphics, font, BAR_X, y, "HP", currentHealth, maxHealth, HP_COLOR);
         y += BAR_SPACING;
 
-        // Barra 2: Chakra (texto dentro da barra)
-        drawBarWithCenteredText(guiGraphics, font, HUD_X, y, "CHK", currentChakra, maxChakra, CHAKRA_COLOR);
+        drawBar(guiGraphics, font, BAR_X, y, "CHK", currentChakra, maxChakra, CHAKRA_COLOR);
         y += BAR_SPACING;
 
-        // Barra 3: Estamina (texto dentro da barra)
-        drawBarWithCenteredText(guiGraphics, font, HUD_X, y, "STM", currentStamina, maxStamina, STAMINA_COLOR);
+        drawBar(guiGraphics, font, BAR_X, y, "STM", currentStamina, maxStamina, STAMINA_COLOR);
 
-        // Ícone de transformação (transform_icon)
-        int iconX = HUD_X + BAR_WIDTH + TRANSFORM_ICON_GAP;
-        int iconY = HUD_Y + TRANSFORM_ICON_OFFSET_Y;
-        drawTransformIcon(guiGraphics, iconX, iconY);
+        // Valores dos atributos dentro do painel
+        int statsY = PANEL_Y + 52;
+        String row1 = "STR: " + stats.strength() + "   VIT: " + stats.vitality() + "   RES: " + stats.resistance();
+        String row2 = "NIN: " + stats.ninjutsu() + "   TP: " + stats.tp();
+
+        guiGraphics.drawString(font, Component.literal(row1), BAR_X, statsY, STAT_TEXT_COLOR, false);
+        guiGraphics.drawString(font, Component.literal(row2), BAR_X, statsY + 11, STAT_TEXT_COLOR, false);
     }
 
-    private static void drawBarWithCenteredText(
+    private static void drawBar(
             GuiGraphics guiGraphics,
             Font font,
             int x,
@@ -100,44 +117,16 @@ public class NarutoHudOverlay {
         float ratio = Math.max(0.0F, Math.min(1.0F, (float) current / (float) Math.max(1, max)));
         int fillWidth = Math.round(BAR_WIDTH * ratio);
 
-        // Borda e fundo
-        guiGraphics.fill(x - 1, y - 1, x + BAR_WIDTH + 1, y + BAR_HEIGHT + 1, BORDER_COLOR);
-        guiGraphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, BG_COLOR);
-
-        // Preenchimento
+        guiGraphics.fill(x, y, x + BAR_WIDTH, y + BAR_HEIGHT, BAR_BG);
         if (fillWidth > 0) {
             guiGraphics.fill(x, y, x + fillWidth, y + BAR_HEIGHT, fillColor);
         }
 
-        // Texto centralizado dentro da barra
         String text = label + " " + current + "/" + max;
         Component component = Component.literal(text);
-        int textWidth = font.width(component);
-        int textX = x + ((BAR_WIDTH - textWidth) / 2);
+        int textX = x + ((BAR_WIDTH - font.width(component)) / 2);
         int textY = y + ((BAR_HEIGHT - font.lineHeight) / 2) + 1;
-
-        guiGraphics.drawString(font, component, textX, textY, TEXT_COLOR, true);
-    }
-
-    private static void drawTransformIcon(GuiGraphics guiGraphics, int x, int y) {
-        guiGraphics.fill(x - 1, y - 1, x + TRANSFORM_ICON_SIZE + 1, y + TRANSFORM_ICON_SIZE + 1, BORDER_COLOR);
-        guiGraphics.fill(x, y, x + TRANSFORM_ICON_SIZE, y + TRANSFORM_ICON_SIZE, BG_COLOR);
-
-        try {
-            guiGraphics.blit(
-                    TRANSFORM_ICON,
-                    x,
-                    y,
-                    0.0F,
-                    0.0F,
-                    TRANSFORM_ICON_SIZE,
-                    TRANSFORM_ICON_SIZE,
-                    TRANSFORM_ICON_SIZE,
-                    TRANSFORM_ICON_SIZE
-            );
-        } catch (Throwable ignored) {
-            // Mantém o quadro caso a textura ainda não exista no caminho padrão
-        }
+        guiGraphics.drawString(font, component, textX, textY, BAR_TEXT_COLOR, true);
     }
 
     private static PlayerStats getStatsSafely() {

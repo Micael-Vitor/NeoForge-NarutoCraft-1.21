@@ -1,5 +1,6 @@
 package net.lycans.narutocraft.event;
 
+import net.lycans.narutocraft.client.ModKeyBindings;
 import net.lycans.narutocraft.entity.ModEntities;
 import net.lycans.narutocraft.entity.client.PaperBombRenderer;
 import net.lycans.narutocraft.entity.client.ScaledThrownItemRenderer;
@@ -41,7 +42,8 @@ public class ModClientEvents {
 
     @SubscribeEvent
     public static void registerKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent event) {
-        event.register(net.lycans.narutocraft.client.ModKeyBindings.TRANSFORM_KEY);
+        event.register(ModKeyBindings.TRANSFORM_KEY);
+        event.register(ModKeyBindings.HUD_TOGGLE_KEY);
     }
 
 }
