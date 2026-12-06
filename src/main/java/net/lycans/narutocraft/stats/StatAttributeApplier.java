@@ -49,7 +49,6 @@ public class StatAttributeApplier {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
 
         double rawVitalityBonus = Math.max(0, stats.vitality() - 1) * HEALTH_PER_VITALITY;
-        // Respeita o limite de 1024 do atributo MAX_HEALTH do Minecraft (base 20 + até 1004 de bônus)
         double clampedAttributeVitalityBonus = Math.min(1004.0D, rawVitalityBonus);
         double resistanceBonus = Math.max(0, stats.resistance() - 1) * ARMOR_PER_RESISTANCE;
 

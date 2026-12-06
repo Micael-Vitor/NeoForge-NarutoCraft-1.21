@@ -32,7 +32,7 @@ public class ModClientEvents {
     @SubscribeEvent
     public static void registerGuiLayers(RegisterGuiLayersEvent event) {
         // Registra sua HUD principal acima da Hotbar
-        event.registerAbove(VanillaGuiLayers.HOTBAR, NarutoHudOverlay.ID, new NarutoHudOverlay());
+        event.registerAbove(VanillaGuiLayers.HOTBAR, NarutoHudOverlay.ID, NarutoHudOverlay::renderLayer);
 
         // Se você mantiver o GuardCrosshairOverlay, ele pode continuar onde está,
         // pois é uma camada diferente (crosshair vs layer).
