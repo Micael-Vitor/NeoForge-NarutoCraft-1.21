@@ -27,6 +27,8 @@ public record PlayerStats(
     public static final int MAX_CHAKRA = 100000;
     public static final int MAX_STAMINA = 1000000;
 
+
+    // VALORES INICIAIS
     public static final int STRENGTH = 1;
     public static final int VITALITY = 1;
     public static final int RESISTENCE = 1;
