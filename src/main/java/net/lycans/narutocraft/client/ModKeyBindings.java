@@ -2,6 +2,7 @@ package net.lycans.narutocraft.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.entity.client.gui.NarutoStatsScreen;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
@@ -27,7 +28,7 @@ public class ModKeyBindings {
             KEY_CATEGORY
     );
 
-    // Tecla padrão: V (alterna a visibilidade da HUD de status/atributos)
+    // Tecla padrão: V (abre o ecrã de status e atributos)
     public static final KeyMapping HUD_TOGGLE_KEY = new KeyMapping(
             KEY_TOGGLE_HUD,
             KeyConflictContext.IN_GAME,
@@ -35,16 +36,6 @@ public class ModKeyBindings {
             GLFW.GLFW_KEY_V,
             KEY_CATEGORY
     );
-
-    private static boolean hudVisible = true;
-
-    public static boolean isHudVisible() {
-        return hudVisible;
-    }
-
-    public static void setHudVisible(boolean visible) {
-        hudVisible = visible;
-    }
 
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
@@ -54,7 +45,7 @@ public class ModKeyBindings {
         }
 
         while (HUD_TOGGLE_KEY.consumeClick()) {
-            hudVisible = !hudVisible;
+            mc.setScreen(new NarutoStatsScreen());
         }
     }
 }
