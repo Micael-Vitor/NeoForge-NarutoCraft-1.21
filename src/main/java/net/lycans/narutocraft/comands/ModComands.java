@@ -79,6 +79,14 @@ public class ModComands {
                                                 ctx.getSource().getPlayerOrException(),
                                                 IntegerArgumentType.getInteger(ctx, "amount")
                                         ))))
+
+                        .then(Commands.literal("speed")
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))
+                                        .executes(ctx -> upgradeStat(
+                                                ctx.getSource().getPlayerOrException(),
+                                                "speed",
+                                                IntegerArgumentType.getInteger(ctx, "amount")
+                                        ))))
                         .then(Commands.literal("chakra_test")
                                 .then(Commands.argument("ticks", IntegerArgumentType.integer(0, 200))
                                         .executes(ctx -> testChakraAttack(

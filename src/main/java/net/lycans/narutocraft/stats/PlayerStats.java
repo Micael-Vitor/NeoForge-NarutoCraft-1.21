@@ -15,7 +15,8 @@ public record PlayerStats(
         int currentChakra,  // Chakra atual disponível
         int tp,             // Pontos livres para gastar nos atributos
         int stamina,        // Estamina máxima
-        int currentStamina  // Estamina atual disponível
+        int currentStamina, // Estamina atual disponível
+        int speed           // Velocidade: escala velocidade de corrida (limitada a 400% da base)
 ) {
     // =========================================================
     // BALANCEAMENTO RÁPIDO: TETOS MÁXIMOS E ESCALAS (Ajuste fácil)
@@ -26,7 +27,12 @@ public record PlayerStats(
     public static final int MAX_NINJUTSU = 100000;
     public static final int MAX_CHAKRA = 100000;
     public static final int MAX_STAMINA = 1000000;
+    public static final int MAX_SPEED = 100000;
 
+    // Limite máximo da velocidade de corrida: 400% (4.0x) da velocidade base do Minecraft
+    public static final double MAX_SPEED_MULTIPLIER = 4.0D;
+    // Ganho percentual por ponto de velocidade (ex.: 0.01 = +1% por ponto)
+    public static final double SPEED_BONUS_PER_POINT = 0.01D;
 
     // VALORES INICIAIS
     public static final int STRENGTH = 1;
@@ -38,9 +44,10 @@ public record PlayerStats(
     public static final int TP = 5;
     public static final int BASE_STAMINA = 100;
     public static final int STAMINA_PER_RESISTANCE = 15;
+    public static final int SPEED = 1;
 
     public static final PlayerStats DEFAULT = new PlayerStats(
-            STRENGTH, VITALITY, RESISTENCE, NINJUTSU, CHAKRA, CURRENTCHAKRA, TP, BASE_STAMINA, BASE_STAMINA
+            STRENGTH, VITALITY, RESISTENCE, NINJUTSU, CHAKRA, CURRENTCHAKRA, TP, BASE_STAMINA, BASE_STAMINA, SPEED
     );
 
     public static final Codec<PlayerStats> CODEC = RecordCodecBuilder.create(instance ->
@@ -53,7 +60,8 @@ public record PlayerStats(
                     Codec.INT.fieldOf("current_chakra").forGetter(PlayerStats::currentChakra),
                     Codec.INT.fieldOf("unspent_points").forGetter(PlayerStats::tp),
                     Codec.INT.optionalFieldOf("stamina", BASE_STAMINA).forGetter(PlayerStats::stamina),
-                    Codec.INT.optionalFieldOf("current_stamina", BASE_STAMINA).forGetter(PlayerStats::currentStamina)
+                    Codec.INT.optionalFieldOf("current_stamina", BASE_STAMINA).forGetter(PlayerStats::currentStamina),
+                    Codec.INT.optionalFieldOf("speed", SPEED).forGetter(PlayerStats::speed)
             ).apply(instance, PlayerStats::new)
     );
 
@@ -68,6 +76,12 @@ public record PlayerStats(
             int chakra,
             int currentChakra,
             int tp
+    ) {}
+
+    private record TailStats(
+            int stamina,
+            int currentStamina,
+            int speed
     ) {}
 
     private static final StreamCodec<ByteBuf, FirstFourStats> FIRST_FOUR_CODEC =
@@ -87,16 +101,22 @@ public record PlayerStats(
                     MiddleThreeStats::new
             );
 
+    private static final StreamCodec<ByteBuf, TailStats> TAIL_CODEC =
+            StreamCodec.composite(
+                    ByteBufCodecs.INT, TailStats::stamina,
+                    ByteBufCodecs.INT, TailStats::currentStamina,
+                    ByteBufCodecs.INT, TailStats::speed,
+                    TailStats::new
+            );
+
     public static final StreamCodec<ByteBuf, PlayerStats> STREAM_CODEC = StreamCodec.composite(
             FIRST_FOUR_CODEC,
             s -> new FirstFourStats(s.strength(), s.vitality(), s.resistance(), s.ninjutsu()),
             MIDDLE_THREE_CODEC,
             s -> new MiddleThreeStats(s.chakra(), s.currentChakra(), s.tp()),
-            ByteBufCodecs.INT,
-            PlayerStats::stamina,
-            ByteBufCodecs.INT,
-            PlayerStats::currentStamina,
-            (first, mid, maxStam, currStam) -> new PlayerStats(
+            TAIL_CODEC,
+            s -> new TailStats(s.stamina(), s.currentStamina(), s.speed()),
+            (first, mid, tail) -> new PlayerStats(
                     first.strength(),
                     first.vitality(),
                     first.resistance(),
@@ -104,8 +124,9 @@ public record PlayerStats(
                     mid.chakra(),
                     mid.currentChakra(),
                     mid.tp(),
-                    maxStam,
-                    currStam
+                    tail.stamina(),
+                    tail.currentStamina(),
+                    tail.speed()
             )
     );
 
@@ -115,20 +136,35 @@ public record PlayerStats(
         return Math.max(1, Math.min(MAX_STAMINA, raw));
     }
 
+    public static double calculateSpeedMultiplier(int speedValue) {
+        int safeSpeed = Math.max(1, speedValue);
+        double desired = 1.0D + (Math.max(0, safeSpeed - 1) * SPEED_BONUS_PER_POINT);
+        return Math.max(1.0D, Math.min(MAX_SPEED_MULTIPLIER, desired));
+    }
+
     public PlayerStats withAddedPoints(int points) {
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, currentChakra, tp + points, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp + points, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats upgradeStrength(int amount) {
         int room = Math.max(0, MAX_STRENGTH - strength);
         int spent = Math.max(0, Math.min(Math.min(amount, tp), room));
-        return new PlayerStats(strength + spent, vitality, resistance, ninjutsu, chakra, currentChakra, tp - spent, stamina, currentStamina);
+        return new PlayerStats(
+                strength + spent, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp - spent, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats upgradeVitality(int amount) {
         int room = Math.max(0, MAX_VITALITY - vitality);
         int spent = Math.max(0, Math.min(Math.min(amount, tp), room));
-        return new PlayerStats(strength, vitality + spent, resistance, ninjutsu, chakra, currentChakra, tp - spent, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality + spent, resistance, ninjutsu,
+                chakra, currentChakra, tp - spent, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats upgradeResistance(int amount) {
@@ -149,14 +185,18 @@ public record PlayerStats(
                 currentChakra,
                 tp - spent,
                 newMaxStamina,
-                newCurrentStamina
+                newCurrentStamina,
+                speed
         );
     }
 
     public PlayerStats upgradeNinjutsu(int amount) {
         int room = Math.max(0, MAX_NINJUTSU - ninjutsu);
         int spent = Math.max(0, Math.min(Math.min(amount, tp), room));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu + spent, chakra, currentChakra, tp - spent, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu + spent,
+                chakra, currentChakra, tp - spent, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats upgradeChakra(int amount) {
@@ -165,39 +205,69 @@ public record PlayerStats(
         int newMax = chakra + spent;
         int newCurrent = Math.min(newMax, currentChakra + spent);
 
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, newMax, newCurrent, tp - spent, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                newMax, newCurrent, tp - spent, stamina, currentStamina, speed
+        );
+    }
+
+    public PlayerStats upgradeSpeed(int amount) {
+        int room = Math.max(0, MAX_SPEED - speed);
+        int spent = Math.max(0, Math.min(Math.min(amount, tp), room));
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp - spent, stamina, currentStamina, speed + spent
+        );
     }
 
     public PlayerStats restoreChakra(int amount) {
         int updated = Math.min(chakra, currentChakra + Math.max(0, amount));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, updated, tp, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, updated, tp, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats consumeChakra(int amount) {
         int updated = Math.max(0, currentChakra - Math.max(0, amount));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, updated, tp, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, updated, tp, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats withCurrentChakra(int value) {
         int clamped = Math.max(0, Math.min(chakra, value));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, clamped, tp, stamina, currentStamina);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, clamped, tp, stamina, currentStamina, speed
+        );
     }
 
     public PlayerStats restoreStamina(int amount) {
         int max = Math.max(1, stamina);
         int updated = Math.min(max, currentStamina + Math.max(0, amount));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, currentChakra, tp, max, updated);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp, max, updated, speed
+        );
     }
 
     public PlayerStats consumeStamina(int amount) {
         int max = Math.max(1, stamina);
         int updated = Math.max(0, currentStamina - Math.max(0, amount));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, currentChakra, tp, max, updated);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp, max, updated, speed
+        );
     }
 
     public PlayerStats withCurrentStamina(int value) {
         int max = Math.max(1, stamina);
         int clamped = Math.max(0, Math.min(max, value));
-        return new PlayerStats(strength, vitality, resistance, ninjutsu, chakra, currentChakra, tp, max, clamped);
+        return new PlayerStats(
+                strength, vitality, resistance, ninjutsu,
+                chakra, currentChakra, tp, max, clamped, speed
+        );
     }
 }
