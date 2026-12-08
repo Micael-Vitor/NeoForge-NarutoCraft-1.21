@@ -16,8 +16,9 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Tela interativa de Status e Atributos aberta pela tecla V.
- * - Pressionar V novamente (ou ESC) inicia a animação de enrolar o pergaminho e fecha a tela.
- * - Fundo animado: pergaminho desenrolando a partir do centro usando hud_statscreen.png.
+ * - Dois pergaminhos independentes caem de cima para baixo: um na esquerda (Status/Atributos)
+ *   e outro na direita (Estatísticas), deixando o centro livre para Nome, Classe e Skin 3D.
+ * - Pressionar V novamente (ou ESC) enrola os pergaminhos de volta para cima e fecha a tela.
  * - Textos em preto (0xFF000000) para leitura nítida sobre o pergaminho claro.
  */
 public class NarutoStatsScreen extends Screen {
@@ -29,24 +30,22 @@ public class NarutoStatsScreen extends Screen {
     public static final ResourceLocation SCROLL_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/gui/hud_statscreen.png");
 
-    private static final float UNROLL_SPEED = 0.065F;     // Velocidade da animação (maior = mais rápido)
+    private static final float UNROLL_SPEED = 0.065F;     // Velocidade de desenrolar/enrolar (maior = mais rápido)
     private static final float CONTENT_REVEAL_AT = 0.65F; // Progresso (0.0 a 1.0) em que textos e botões surgem
+    private static final float RIGHT_SCROLL_DELAY = 0.12F;// Pequeno atraso do pergaminho direito (0.0 = junto com o esquerdo)
 
-    private static final int SCROLL_MARGIN_X = 4;          // Margem lateral externa do pergaminho (px)
-    private static final int SCROLL_MARGIN_TOP = 6;        // Margem superior do pergaminho (px)
-    private static final int SCROLL_MARGIN_BOTTOM = 6;     // Margem inferior do pergaminho (px)
-    private static final int ROLL_BAR_WIDTH = 6;          // Largura das hastes/rolos nas pontas do pergaminho
+    private static final int ROLL_BAR_HEIGHT = 6;          // Altura da haste/rolo horizontal na borda inferior
 
     // =========================================================
     // 2. BALANCEAMENTO RÁPIDO: TAMANHOS E MARGENS (24" 1920x1080)
-    // Altere estes valores para mudar onde ficam os painéis laterais
-    // e o quanto eles ocupam na tela.
+    // Altere estes valores para mudar onde ficam os pergaminhos
+    // laterais e o quanto eles ocupam na tela.
     // =========================================================
-    private static final float PANEL_WIDTH_RATIO = 0.245F;  // Largura da coluna lateral (~24.5% da tela)
+    private static final float PANEL_WIDTH_RATIO = 0.245F;  // Largura de cada pergaminho lateral (~24.5% da tela)
     private static final int MIN_PANEL_WIDTH = 148;        // Largura mínima (px) para não quebrar em escalas altas
     private static final int MAX_PANEL_WIDTH = 245;        // Largura máxima (px) para não ficar largo demais
 
-    private static final float PANEL_HEIGHT_RATIO = 0.63F;  // Altura da área útil (~63% da tela)
+    private static final float PANEL_HEIGHT_RATIO = 0.63F;  // Altura de cada pergaminho lateral (~63% da tela)
     private static final int MIN_PANEL_HEIGHT = 215;       // Altura mínima (px)
     private static final int MAX_PANEL_HEIGHT = 355;       // Altura máxima (px)
 
@@ -61,8 +60,8 @@ public class NarutoStatsScreen extends Screen {
     // Tudo em PRETO (0xFF000000) por enquanto para máximo contraste.
     // =========================================================
     private static final int BORDER_OUTER = 0xFF14181E;          // Contorno escuro das hastes do pergaminho
-    private static final int SCROLL_ROLL_COLOR = 0xFF5A381E;     // Cor base das hastes laterais do pergaminho
-    private static final int SCROLL_ROLL_HIGHLIGHT = 0xFF8C5A32; // Brilho lateral das hastes do pergaminho
+    private static final int SCROLL_ROLL_COLOR = 0xFF5A381E;     // Cor base das hastes horizontais do pergaminho
+    private static final int SCROLL_ROLL_HIGHLIGHT = 0xFF8C5A32; // Brilho superior das hastes do pergaminho
 
     private static final int TEXT_BLACK = 0xFF000000;            // Preto puro para todos os textos por enquanto
 
@@ -72,7 +71,7 @@ public class NarutoStatsScreen extends Screen {
     // Progresso atual da animação de desenrolar (0.0F fechado -> 1.0F totalmente aberto)
     private float unrollProgress = 0.0F;
 
-    // true = o pergaminho está enrolando de volta para fechar a tela
+    // true = os pergaminhos estão enrolando de volta para cima para fechar a tela
     private boolean closing = false;
 
     public NarutoStatsScreen() {
@@ -80,7 +79,7 @@ public class NarutoStatsScreen extends Screen {
     }
 
     /**
-     * Inicia a animação de enrolar o pergaminho ao apertar V (ou a tecla configurada) novamente.
+     * Inicia a animação de enrolar os pergaminhos ao apertar V (ou a tecla configurada) novamente.
      */
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
@@ -107,14 +106,15 @@ public class NarutoStatsScreen extends Screen {
     }
 
     /**
-     * Desenha o fundo da tela (pergaminho desenrolando/enrolando) sem o blur padrão do Minecraft.
+     * Desenha o fundo da tela (dois pergaminhos caindo de cima para baixo)
+     * sem o blur padrão do Minecraft.
      */
     @Override
     public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         // Película escura suave sem aplicar blur
         guiGraphics.fill(0, 0, this.width, this.height, 0x44000000);
 
-        // Avança (abrindo) ou regride (enrolando para fechar) a animação a cada frame
+        // Avança (desenrolando de cima para baixo) ou regride (enrolando para cima)
         if (!this.closing) {
             if (this.unrollProgress < 1.0F) {
                 this.unrollProgress = Math.min(1.0F, this.unrollProgress + (partialTick * UNROLL_SPEED));
@@ -129,50 +129,77 @@ public class NarutoStatsScreen extends Screen {
             }
         }
 
-        // Curva suave (easeOutCubic) para desacelerar o pergaminho nas extremidades
-        float eased = 1.0F - (float) Math.pow(1.0F - this.unrollProgress, 3.0D);
+        int marginX = getMarginX();
+        int panelWidth = getPanelWidth();
+        int panelHeight = getPanelHeight();
+        int panelTop = getPanelTop();
 
-        int fullLeft = SCROLL_MARGIN_X;
-        int fullRight = this.width - SCROLL_MARGIN_X;
-        int fullTop = SCROLL_MARGIN_TOP;
-        int fullBottom = this.height - SCROLL_MARGIN_BOTTOM;
+        int leftX = marginX;
+        int rightX = this.width - marginX - panelWidth;
 
-        int fullWidth = Math.max(24, fullRight - fullLeft);
-        int fullHeight = Math.max(24, fullBottom - fullTop);
-        int centerX = this.width / 2;
+        // Progresso individual de cada pergaminho (com leve atraso opcional no direito)
+        float leftRaw = this.unrollProgress;
+        float rightRaw = Math.max(0.0F, Math.min(1.0F, (this.unrollProgress - RIGHT_SCROLL_DELAY) / (1.0F - RIGHT_SCROLL_DELAY)));
 
-        // Calcula a abertura horizontal a partir do centro para as laterais
-        int currentHalfWidth = Math.max(8, Math.round((fullWidth / 2.0F) * eased));
-        int currentLeft = Math.max(fullLeft, centerX - currentHalfWidth);
-        int currentRight = Math.min(fullRight, centerX + currentHalfWidth);
+        float leftEased = easeOutCubic(leftRaw);
+        float rightEased = easeOutCubic(rightRaw);
 
-        // Recorta a textura do pergaminho conforme ele desenrola/enrola
-        guiGraphics.enableScissor(currentLeft, fullTop, currentRight, fullBottom);
+        // Pergaminho esquerdo: cai de cima para baixo na coluna de Status/Atributos
+        drawVerticalUnrollingScroll(guiGraphics, leftX, panelTop, panelWidth, panelHeight, leftEased);
+
+        // Pergaminho direito: cai de cima para baixo na coluna de Estatísticas
+        drawVerticalUnrollingScroll(guiGraphics, rightX, panelTop, panelWidth, panelHeight, rightEased);
+    }
+
+    /**
+     * Desenha um pergaminho desenrolando de cima para baixo dentro da área (x, topY, width, fullHeight).
+     */
+    private void drawVerticalUnrollingScroll(
+            GuiGraphics guiGraphics,
+            int x,
+            int topY,
+            int width,
+            int fullHeight,
+            float progressEased
+    ) {
+        if (progressEased <= 0.001F) {
+            return;
+        }
+
+        int currentHeight = Math.max(8, Math.round(fullHeight * progressEased));
+        int currentBottom = Math.min(topY + fullHeight, topY + currentHeight);
+
+        // Recorta de cima para baixo conforme o pergaminho desenrola
+        guiGraphics.enableScissor(x, topY, x + width, currentBottom);
         guiGraphics.blit(
                 SCROLL_TEXTURE,
-                fullLeft,
-                fullTop,
+                x,
+                topY,
                 0.0F,
                 0.0F,
-                fullWidth,
+                width,
                 fullHeight,
-                fullWidth,
+                width,
                 fullHeight
         );
         guiGraphics.disableScissor();
 
-        // Desenha as hastes/rolos nas extremidades acompanhando o recorte
-        drawScrollRoller(guiGraphics, currentLeft - ROLL_BAR_WIDTH, fullTop - 2, ROLL_BAR_WIDTH, fullHeight + 4);
-        drawScrollRoller(guiGraphics, currentRight, fullTop - 2, ROLL_BAR_WIDTH, fullHeight + 4);
+        // Haste/rolo horizontal acompanhando a borda inferior que desce
+        drawHorizontalRoller(guiGraphics, x - 2, currentBottom, width + 4, ROLL_BAR_HEIGHT);
     }
 
     /**
-     * Desenha uma haste/rolo vertical nas pontas do pergaminho.
+     * Desenha uma haste/rolo horizontal na base do pergaminho em movimento.
      */
-    private void drawScrollRoller(GuiGraphics guiGraphics, int x, int y, int width, int height) {
+    private void drawHorizontalRoller(GuiGraphics guiGraphics, int x, int y, int width, int height) {
         guiGraphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, BORDER_OUTER);
         guiGraphics.fill(x, y, x + width, y + height, SCROLL_ROLL_COLOR);
-        guiGraphics.fill(x + 1, y, x + 2, y + height, SCROLL_ROLL_HIGHLIGHT);
+        guiGraphics.fill(x, y + 1, x + width, y + 2, SCROLL_ROLL_HIGHLIGHT);
+    }
+
+    private static float easeOutCubic(float t) {
+        float clamped = Math.max(0.0F, Math.min(1.0F, t));
+        return 1.0F - (float) Math.pow(1.0F - clamped, 3.0D);
     }
 
     /**
@@ -282,7 +309,7 @@ public class NarutoStatsScreen extends Screen {
             return;
         }
 
-        // Conteúdo só aparece quando o pergaminho já abriu o suficiente e não está fechando
+        // Conteúdo só aparece quando os pergaminhos já abriram o suficiente e não estão fechando
         boolean contentReady = !this.closing && (this.unrollProgress >= CONTENT_REVEAL_AT);
 
         for (var child : this.children()) {
@@ -312,7 +339,7 @@ public class NarutoStatsScreen extends Screen {
         int rightX = this.width - marginX - panelWidth;
 
         // ---------------------------------------------------------
-        // 1. TOPO CENTRAL: NOME DO JOGADOR + SUB-PLACA
+        // 1. CENTRO LIVRE: NOME DO JOGADOR + CLASSE/PATENTE
         // ---------------------------------------------------------
         int topBoxWidth = Math.min(220, Math.max(150, Math.round(this.width * 0.23F)));
         int topBoxX = (this.width - topBoxWidth) / 2;
@@ -332,7 +359,7 @@ public class NarutoStatsScreen extends Screen {
         int subBoxX = (this.width - subBoxWidth) / 2;
         int subBoxY = topBoxY + 28;
 
-        // DICA: Você pode trocar "Shinobi" por um dado dinâmico de clã/rank/forma no futuro
+        // DICA: Você pode trocar "Shinobi" por um dado dinâmico de clã/rank/classe no futuro
         String rankLabel = "Shinobi";
         guiGraphics.drawString(
                 this.font,
@@ -344,7 +371,7 @@ public class NarutoStatsScreen extends Screen {
         );
 
         // ---------------------------------------------------------
-        // 2. COLUNA ESQUERDA: INFORMAÇÕES + ATRIBUTOS
+        // 2. PERGAMINHO ESQUERDO: INFORMAÇÕES + ATRIBUTOS
         // ---------------------------------------------------------
         int infoTitleX = leftX + (panelWidth - this.font.width("INFORMAÇÕES")) / 2;
         guiGraphics.drawString(this.font, Component.literal("INFORMAÇÕES"), infoTitleX, panelTop + 11, TEXT_BLACK, false);
@@ -374,7 +401,7 @@ public class NarutoStatsScreen extends Screen {
         drawStatLine(guiGraphics, attrTextX, attrStartY + ROW_STEP * 5, valOffsetX, "SPD", stats.speed());
 
         // ---------------------------------------------------------
-        // 3. COLUNA DIREITA: ESTATÍSTICAS / VALORES CALCULADOS
+        // 3. PERGAMINHO DIREITO: ESTATÍSTICAS / VALORES CALCULADOS
         // ---------------------------------------------------------
         int statsTitleX = rightX + (panelWidth - this.font.width("ESTATÍSTICAS")) / 2;
         guiGraphics.drawString(this.font, Component.literal("ESTATÍSTICAS"), statsTitleX, panelTop + 11, TEXT_BLACK, false);
@@ -400,8 +427,8 @@ public class NarutoStatsScreen extends Screen {
         drawMetricLine(guiGraphics, rightTextX, statY + metricStep * 6, metricWidth, "Chakra Máx.", formatNumber(stats.chakra()));
 
         // ---------------------------------------------------------
-        // 4. CENTRO: BONECO DO JOGADOR (desenhado por último para não
-        // interferir no depth buffer dos textos)
+        // 4. CENTRO LIVRE: SKIN / BONECO 3D DO JOGADOR
+        // Desenhado por último para não interferir no depth buffer dos textos.
         // ---------------------------------------------------------
         int centerX = this.width / 2;
         int entityTop = subBoxY + 26;
