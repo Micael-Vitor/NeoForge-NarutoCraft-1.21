@@ -178,8 +178,8 @@ public class ModItens {
                     new Item.Properties().durability(ArmorItem.Type.BOOTS.getDurability(19))));
 
 
-    public static final DeferredItem<Item> NARUTO_SONG_MUSIC_DISC = ITEMS.register("naruto_song_music_disc",
-            ()-> new Item(new Item.Properties().jukeboxPlayable(ModSounds.NARUTO_SONG_KEY).stacksTo(1)));
+//    public static final DeferredItem<Item> NARUTO_SONG_MUSIC_DISC = ITEMS.register("naruto_song_music_disc",
+//            ()-> new Item(new Item.Properties().jukeboxPlayable(ModSounds.NARUTO_SONG_KEY).stacksTo(1)));
 
 
 

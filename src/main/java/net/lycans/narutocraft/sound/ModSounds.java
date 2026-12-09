@@ -1,37 +1,40 @@
 package net.lycans.narutocraft.sound;
 
 import net.lycans.narutocraft.NarutoCraft;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.item.JukeboxSong;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.common.util.DeferredSoundType;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.function.Supplier;
-
 public class ModSounds {
+
     public static final DeferredRegister<SoundEvent> SOUND_EVENTS =
-            DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, NarutoCraft.MODID);
+            DeferredRegister.create(Registries.SOUND_EVENT, NarutoCraft.MODID);
 
+    // =========================================================
+    // BALANCEAMENTO RÁPIDO: VOLUME E PITCH DOS SONS DO PERGAMINHO
+    // =========================================================
+    public static final float SCROLL_OPEN_VOLUME = 0.85F;
+    public static final float SCROLL_OPEN_PITCH = 1.0F;
 
+    public static final float SCROLL_CLOSE_VOLUME = 0.85F;
+    public static final float SCROLL_CLOSE_PITCH = 0.95F; // Levemente mais grave ao fechar
 
-    public static final Supplier<SoundEvent> NARUTO_SONG = registerSoundEvent("naruto_song");
-    public static final ResourceKey<JukeboxSong> NARUTO_SONG_KEY = createSong("naruto_song");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCROLL_OPEN =
+            SOUND_EVENTS.register("scroll_open",
+                    () -> SoundEvent.createVariableRangeEvent(
+                            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "scroll_open")
+                    ));
 
-    private static ResourceKey<JukeboxSong> createSong(String name){
-        return ResourceKey.create(Registries.JUKEBOX_SONG, ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, name));
-    }
+    public static final DeferredHolder<SoundEvent, SoundEvent> SCROLL_CLOSE =
+            SOUND_EVENTS.register("scroll_close",
+                    () -> SoundEvent.createVariableRangeEvent(
+                            ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "scroll_close")
+                    ));
 
-    private static Supplier<SoundEvent> registerSoundEvent(String name) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, name);
-        return SOUND_EVENTS.register(name, () -> SoundEvent.createVariableRangeEvent(id));
-    }
-
-    public static void register(IEventBus eventBus) {
-        SOUND_EVENTS.register(eventBus);
+    public static void register(IEventBus modEventBus) {
+        SOUND_EVENTS.register(modEventBus);
     }
 }

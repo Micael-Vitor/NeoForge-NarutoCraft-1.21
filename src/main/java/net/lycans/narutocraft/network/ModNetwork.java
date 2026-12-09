@@ -19,15 +19,22 @@ public class ModNetwork {
         // Versão "1" do protocolo de rede do mod
         PayloadRegistrar registrar = event.registrar("1");
 
-        // Registra o pacote Servidor -> Cliente
+        // Servidor -> Cliente: envia PlayerStats atualizado para o cliente
         registrar.playToClient(
                 SyncPlayerStatsPayload.TYPE,
                 SyncPlayerStatsPayload.STREAM_CODEC,
                 SyncPlayerStatsPayload::handleOnClient
         );
+
+        // Cliente -> Servidor: solicita gasto de TP para evoluir um atributo
+        registrar.playToServer(
+                UpgradeStatPayload.TYPE,
+                UpgradeStatPayload.STREAM_CODEC,
+                UpgradeStatPayload::handleServer
+        );
     }
 
-    // Método auxiliar: lê os stats atuais do jogador no servidor e envia para o cliente dele
+    // Lê os stats atuais do jogador no servidor e envia para o cliente dele
     public static void syncToPlayer(ServerPlayer player) {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
         PacketDistributor.sendToPlayer(player, new SyncPlayerStatsPayload(stats));

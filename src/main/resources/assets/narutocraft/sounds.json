@@ -1,10 +1,12 @@
 {
-  "naruto_song": {
+  "scroll_open": {
     "sounds": [
-      {
-        "name": "narutocraft_naruto_song",
-        "stream": true
-      }
+      "narutocraft:scroll_open"
+    ]
+  },
+  "scroll_close": {
+    "sounds": [
+      "narutocraft:scroll_close"
     ]
   }
 }

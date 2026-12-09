@@ -43,7 +43,7 @@ public class ModCreativeModTab {
                         output.accept(ModItens.SENBON);
                         output.accept(ModItens.SHURIKEN);
                         output.accept(ModItens.THREE_POINTS_KUNAI);
-                        output.accept(ModItens.NARUTO_SONG_MUSIC_DISC);
+//                        output.accept(ModItens.NARUTO_SONG_MUSIC_DISC);
 
 
                         output.accept((ModItens.NARUTO_HELMET));

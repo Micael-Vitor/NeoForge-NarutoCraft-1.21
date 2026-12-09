@@ -16,7 +16,7 @@ public record PlayerStats(
         int tp,             // Pontos livres para gastar nos atributos
         int stamina,        // Estamina máxima
         int currentStamina, // Estamina atual disponível
-        int speed           // Velocidade: escala velocidade de corrida (limitada a 400% da base)
+        int speed           // Velocidade: escala velocidade de corrida (limitada a 400%) e andando (limitada a 100%)
 ) {
     // =========================================================
     // BALANCEAMENTO RÁPIDO: TETOS MÁXIMOS E ESCALAS (Ajuste fácil)
@@ -29,10 +29,15 @@ public record PlayerStats(
     public static final int MAX_STAMINA = 1000000;
     public static final int MAX_SPEED = 100000;
 
-    // Limite máximo da velocidade de corrida: 400% (4.0x) da velocidade base do Minecraft
+    // Limite máximo da velocidade de corrida (sprint): 400% (4.0x) da velocidade base do Minecraft
     public static final double MAX_SPEED_MULTIPLIER = 4.0D;
-    // Ganho percentual por ponto de velocidade (ex.: 0.01 = +1% por ponto)
+    // Ganho percentual por ponto de velocidade correndo (ex.: 0.01 = +1% por ponto)
     public static final double SPEED_BONUS_PER_POINT = 0.01D;
+
+    // Limite máximo da velocidade ANDANDO (sem sprint): 100% (1.0x) da velocidade base
+    public static final double MAX_WALK_SPEED_MULTIPLIER = 1.0D;
+    // Ganho percentual por ponto de velocidade andando (travado no teto de 100%)
+    public static final double WALK_SPEED_BONUS_PER_POINT = 0.01D;
 
     // VALORES INICIAIS
     public static final int STRENGTH = 1;
@@ -136,10 +141,22 @@ public record PlayerStats(
         return Math.max(1, Math.min(MAX_STAMINA, raw));
     }
 
+    /**
+     * Multiplicador de velocidade CORRENDO (sprint), limitado a no máximo 400% (4.0x).
+     */
     public static double calculateSpeedMultiplier(int speedValue) {
         int safeSpeed = Math.max(1, speedValue);
         double desired = 1.0D + (Math.max(0, safeSpeed - 1) * SPEED_BONUS_PER_POINT);
         return Math.max(1.0D, Math.min(MAX_SPEED_MULTIPLIER, desired));
+    }
+
+    /**
+     * Multiplicador de velocidade ANDANDO (sem sprint), limitado a no máximo 100% (1.0x).
+     */
+    public static double calculateWalkSpeedMultiplier(int speedValue) {
+        int safeSpeed = Math.max(1, speedValue);
+        double desired = 1.0D + (Math.max(0, safeSpeed - 1) * WALK_SPEED_BONUS_PER_POINT);
+        return Math.max(1.0D, Math.min(MAX_WALK_SPEED_MULTIPLIER, desired));
     }
 
     public PlayerStats withAddedPoints(int points) {

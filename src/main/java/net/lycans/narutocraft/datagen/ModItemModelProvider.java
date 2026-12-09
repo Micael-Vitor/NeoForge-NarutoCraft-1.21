@@ -96,7 +96,7 @@ public class ModItemModelProvider extends ItemModelProvider {
 
 
         basicItem(ModItens.SCROLL_MISSION_D.get());
-        basicItem(ModItens.NARUTO_SONG_MUSIC_DISC.get());
+//        basicItem(ModItens.NARUTO_SONG_MUSIC_DISC.get());
 
 
         basicItem(ModItens.FOOD_PILL.get());
