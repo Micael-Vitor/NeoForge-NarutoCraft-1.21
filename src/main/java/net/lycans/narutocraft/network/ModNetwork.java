@@ -1,6 +1,7 @@
 package net.lycans.narutocraft.network;
 
 import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.stats.DynamicGrowthData;
 import net.lycans.narutocraft.stats.ModAttachments;
 import net.lycans.narutocraft.stats.PlayerStats;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,11 +33,22 @@ public class ModNetwork {
                 UpgradeStatPayload.STREAM_CODEC,
                 UpgradeStatPayload::handleServer
         );
+
+        registrar.playToClient(
+                SyncGrowthPayload.TYPE,
+                SyncGrowthPayload.STREAM_CODEC,
+                SyncGrowthPayload::handleClient
+        );
     }
 
     // Lê os stats atuais do jogador no servidor e envia para o cliente dele
     public static void syncToPlayer(ServerPlayer player) {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
         PacketDistributor.sendToPlayer(player, new SyncPlayerStatsPayload(stats));
+    }
+
+    public static void syncGrowthToPlayer(ServerPlayer player) {
+        DynamicGrowthData data = player.getData(ModAttachments.DYNAMIC_GROWTH);
+        PacketDistributor.sendToPlayer(player, new SyncGrowthPayload(data));
     }
 }

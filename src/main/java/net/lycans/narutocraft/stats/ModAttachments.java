@@ -26,4 +26,12 @@ public class ModAttachments {
     public static void register(IEventBus eventBus) {
         ATTACHMENT_TYPES.register(eventBus);
     }
+
+    public static final Supplier<AttachmentType<DynamicGrowthData>> DYNAMIC_GROWTH =
+            ATTACHMENT_TYPES.register("dynamic_growth", () ->
+                    AttachmentType.builder(() -> DynamicGrowthData.DEFAULT)
+                            .serialize(DynamicGrowthData.CODEC)
+                            .copyOnDeath()
+                            .build()
+            );
 }
