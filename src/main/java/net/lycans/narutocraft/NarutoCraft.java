@@ -5,6 +5,7 @@ import net.lycans.narutocraft.entity.ModEntities;
 import net.lycans.narutocraft.block.ModBlocks;
 import net.lycans.narutocraft.component.ModDataComponent;
 import net.lycans.narutocraft.effect.ModEffects;
+import net.lycans.narutocraft.event.ModEntityAttributes;
 import net.lycans.narutocraft.item.ModCreativeModTab;
 import net.lycans.narutocraft.item.ModItens;
 import net.lycans.narutocraft.potion.ModPotion;
@@ -62,7 +63,6 @@ public class NarutoCraft {
 
         ModAttachments.register(modEventBus);
         ModAttributes.register(modEventBus);
-
 
 
 

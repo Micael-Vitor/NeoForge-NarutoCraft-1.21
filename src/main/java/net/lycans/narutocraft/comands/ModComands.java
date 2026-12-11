@@ -2,17 +2,26 @@ package net.lycans.narutocraft.comands;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import java.util.Locale;
 import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.entity.ModEntities;
+import net.lycans.narutocraft.entity.custom.StoryEntity;
+import net.lycans.narutocraft.entity.enemies.HostileEnemyEntity;
 import net.lycans.narutocraft.network.ModNetwork;
 import net.lycans.narutocraft.stats.ModAttachments;
 import net.lycans.narutocraft.stats.NinjutsuAttackLogic;
 import net.lycans.narutocraft.stats.PlayerStats;
 import net.lycans.narutocraft.stats.StatAttributeApplier;
+import net.lycans.narutocraft.story.StoryManager;
+import net.lycans.narutocraft.story.StoryProgressData;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.MobSpawnType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -79,7 +88,6 @@ public class ModComands {
                                                 ctx.getSource().getPlayerOrException(),
                                                 IntegerArgumentType.getInteger(ctx, "amount")
                                         ))))
-
                         .then(Commands.literal("speed")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))
                                         .executes(ctx -> upgradeStat(
@@ -95,6 +103,40 @@ public class ModComands {
                                         ))))
                         .then(Commands.literal("reset")
                                 .executes(ctx -> resetStats(ctx.getSource().getPlayerOrException())))
+
+                        // =================================================================
+                        // COMANDOS DE TESTE DO MODO HISTÓRIA (NPCs E RESET)
+                        // =================================================================
+                        .then(Commands.literal("story")
+                                .then(Commands.literal("reset")
+                                        .executes(ctx -> resetStory(ctx.getSource().getPlayerOrException())))
+                                .then(Commands.literal("spawn")
+                                        .then(Commands.argument("id", StringArgumentType.word())
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        new String[]{"naruto", "kakashi", "guy"},
+                                                        builder
+                                                ))
+                                                .executes(ctx -> spawnStoryNpc(
+                                                        ctx.getSource().getPlayerOrException(),
+                                                        StringArgumentType.getString(ctx, "id")
+                                                )))))
+
+                        // =================================================================
+                        // COMANDOS DE TESTE DE INIMIGOS HOSTIS (MIZUKI E DEMAIS MOBS)
+                        // Uso no jogo: /ncstats enemy spawn mizuki
+                        // =================================================================
+                        .then(Commands.literal("enemy")
+                                .then(Commands.literal("spawn")
+                                        .then(Commands.argument("id", StringArgumentType.word())
+                                                // Sugestão inicial com "mizuki"; novos IDs cadastrados na ModEnemiesEntity também funcionam
+                                                .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
+                                                        new String[]{"mizuki"},
+                                                        builder
+                                                ))
+                                                .executes(ctx -> spawnHostileEnemy(
+                                                        ctx.getSource().getPlayerOrException(),
+                                                        StringArgumentType.getString(ctx, "id")
+                                                )))))
         );
     }
 
@@ -200,6 +242,57 @@ public class ModComands {
         StatAttributeApplier.apply(player, PlayerStats.DEFAULT);
         player.setHealth(player.getMaxHealth());
         player.sendSystemMessage(Component.literal("Status redefinidos para o padrão."));
+        return 1;
+    }
+
+    /**
+     * Reseta o progresso do Modo História para o início e sincroniza com a UI do jogador.
+     */
+    private static int resetStory(ServerPlayer player) {
+        player.setData(ModAttachments.STORY_PROGRESS, StoryProgressData.DEFAULT);
+        StoryManager.evaluateAndSync(player);
+        player.sendSystemMessage(Component.literal("Progresso do Modo História redefinido para o início."));
+        return 1;
+    }
+
+    /**
+     * Invoca um NPC da história (StoryEntity) na posição do jogador com o ID informado.
+     */
+    private static int spawnStoryNpc(ServerPlayer player, String storyId) {
+        ServerLevel level = player.serverLevel();
+        StoryEntity npc = ModEntities.STORY_ENTITY.get().create(level);
+        if (npc == null) {
+            player.sendSystemMessage(Component.literal("Não foi possível criar a StoryEntity."));
+            return 0;
+        }
+
+        npc.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0F);
+        npc.setStoryId(storyId);
+        level.addFreshEntity(npc);
+
+        player.sendSystemMessage(Component.literal("NPC da história invocado com ID: " + npc.getStoryId()));
+        return 1;
+    }
+
+    /**
+     * Invoca uma entidade hostil (HostileEnemyEntity) na posição do jogador usando o ID
+     * cadastrado na ModEnemiesEntity (ex.: "mizuki").
+     */
+    private static int spawnHostileEnemy(ServerPlayer player, String enemyId) {
+        ServerLevel level = player.serverLevel();
+        HostileEnemyEntity enemy = ModEntities.HOSTILE_ENEMY.get().create(level);
+        if (enemy == null) {
+            player.sendSystemMessage(Component.literal("Não foi possível criar a HostileEnemyEntity."));
+            return 0;
+        }
+
+        // Posiciona no local do jogador e aplica a ficha correspondente em ModEnemiesEntity
+        enemy.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0F);
+        enemy.setEnemyType(enemyId);
+        enemy.finalizeSpawn(level, level.getCurrentDifficultyAt(enemy.blockPosition()), MobSpawnType.COMMAND, null);
+        level.addFreshEntity(enemy);
+
+        player.sendSystemMessage(Component.literal("Inimigo invocado com ID: " + enemy.getEnemyTypeId()));
         return 1;
     }
 }

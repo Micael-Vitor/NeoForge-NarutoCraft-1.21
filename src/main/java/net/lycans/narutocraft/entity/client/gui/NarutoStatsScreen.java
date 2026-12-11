@@ -2,14 +2,19 @@ package net.lycans.narutocraft.entity.client.gui;
 
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.client.ModKeyBindings;
+import net.lycans.narutocraft.network.ClaimStoryChapterPayload;
 import net.lycans.narutocraft.network.ClientGrowthData;
 import net.lycans.narutocraft.network.ClientStatsData;
+import net.lycans.narutocraft.network.ClientStoryData;
 import net.lycans.narutocraft.network.UpgradeStatPayload;
 import net.lycans.narutocraft.sound.ModSounds;
 import net.lycans.narutocraft.stats.DynamicGrowthConfig;
 import net.lycans.narutocraft.stats.DynamicGrowthData;
 import net.lycans.narutocraft.stats.PlayerStats;
 import net.lycans.narutocraft.stats.VitalityHealthHandler;
+import net.lycans.narutocraft.story.StoryChapter;
+import net.lycans.narutocraft.story.StoryChapterLayoutHelper;
+import net.lycans.narutocraft.story.StoryProgressData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -26,6 +31,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * Tela interativa de Status e Sub-Abas aberta pela tecla V.
+ */
 public class NarutoStatsScreen extends Screen {
 
     public enum SubTab {
@@ -52,6 +60,9 @@ public class NarutoStatsScreen extends Screen {
             SubTab.MISSIONS
     };
 
+    // =========================================================================
+    // 1. BALANCEAMENTO RÁPIDO: TEXTURA, ANIMAÇÃO E BARRA INFERIOR
+    // =========================================================================
     public static final ResourceLocation SCROLL_TEXTURE =
             ResourceLocation.fromNamespaceAndPath(NarutoCraft.MODID, "textures/gui/hud_statscreen.png");
 
@@ -65,6 +76,9 @@ public class NarutoStatsScreen extends Screen {
     private static final int TAB_BTN_GAP = 5;
     private static final int TAB_BAR_OFFSET_FROM_BOTTOM = 38;
 
+    // =========================================================================
+    // 2. BALANCEAMENTO RÁPIDO: TAMANHOS E MARGENS (JANELA E TELA CHEIA)
+    // =========================================================================
     private static final float PANEL_WIDTH_RATIO = 0.215F;
     private static final int MIN_PANEL_WIDTH = 136;
     private static final int MAX_PANEL_WIDTH = 215;
@@ -82,6 +96,9 @@ public class NarutoStatsScreen extends Screen {
     private static final int ROW_STEP = 14;
     private static final int BTN_SIZE = 12;
 
+    // =========================================================================
+    // 3. BALANCEAMENTO RÁPIDO: FÓRMULAS DAS ESTATÍSTICAS (COLUNA DIREITA)
+    // =========================================================================
     private static final double MELEE_DMG_PER_STR = 1.1D;
     private static final double SPEED_STAT_PER_SPD = 1.5D;
 
@@ -103,11 +120,17 @@ public class NarutoStatsScreen extends Screen {
     private static final double CHAKRA_REGEN_BASE = 1.0D;
     private static final double CHAKRA_REGEN_PER_CHK = 0.9D / 60.0D;
 
+    // =========================================================================
+    // 4. PALETA DE CORES (ARGB)
+    // =========================================================================
     private static final int BORDER_OUTER = 0xFF14181E;
     private static final int SCROLL_ROLL_COLOR = 0xFF5A381E;
     private static final int SCROLL_ROLL_HIGHLIGHT = 0xFF8C5A32;
     private static final int TEXT_BLACK = 0xFF000000;
 
+    // =========================================================================
+    // 5. ESTADO INTERNO DA TELA
+    // =========================================================================
     private int stepAmount = 1;
 
     private SubTab currentTab = SubTab.STATS;
@@ -121,10 +144,16 @@ public class NarutoStatsScreen extends Screen {
     private boolean playedCloseSound = false;
 
     private final List<AbstractWidget> statWidgets = new ArrayList<>();
+    private Button claimStoryButton;
     private List<Component> hoveredTooltip = null;
+    private StoryChapter selectedStoryChapter = null;
 
     public NarutoStatsScreen() {
         super(Component.literal("Status Ninja"));
+    }
+
+    private static boolean isNodeAccessible(StoryChapterLayoutHelper.ChapterNode node) {
+        return node.completed() || node.current() || node.ready();
     }
 
     private void playScrollSound(SoundEvent soundEvent, float volume, float pitch) {
@@ -159,6 +188,7 @@ public class NarutoStatsScreen extends Screen {
     private void startClosingScreen() {
         this.switchingTab = false;
         this.pendingTab = null;
+        this.selectedStoryChapter = null;
         if (!this.closing) {
             this.closing = true;
             this.playedCloseSound = false;
@@ -176,6 +206,7 @@ public class NarutoStatsScreen extends Screen {
             return;
         }
 
+        this.selectedStoryChapter = null;
         this.pendingTab = target;
         this.switchingTab = true;
         this.closing = true;
@@ -342,6 +373,7 @@ public class NarutoStatsScreen extends Screen {
         super.init();
         this.statWidgets.clear();
         this.hoveredTooltip = null;
+        this.selectedStoryChapter = null;
 
         this.unrollProgress = 0.0F;
         this.closing = false;
@@ -396,6 +428,22 @@ public class NarutoStatsScreen extends Screen {
                     .build();
             this.addRenderableWidget(tabButton);
         }
+
+        int singleWidth = Math.min(this.width - (getMarginX() * 2), Math.max(getPanelWidth() * 2, Math.round(this.width * 0.56F)));
+        int singleX = (this.width - singleWidth) / 2;
+        int claimBtnW = 130;
+        int claimBtnX = singleX + (singleWidth - claimBtnW) / 2;
+        int claimBtnY = getPanelTop() + getPanelHeight() - 26;
+
+        this.claimStoryButton = Button.builder(Component.literal("Concluir Capítulo"), btn -> {
+                    PacketDistributor.sendToServer(ClaimStoryChapterPayload.INSTANCE);
+                    this.selectedStoryChapter = null;
+                })
+                .bounds(claimBtnX, claimBtnY, claimBtnW, 16)
+                .build();
+        this.claimStoryButton.visible = false;
+        this.claimStoryButton.active = false;
+        this.addRenderableWidget(this.claimStoryButton);
     }
 
     private void requestUpgrade(String statKey, int amount) {
@@ -404,6 +452,51 @@ public class NarutoStatsScreen extends Screen {
             return;
         }
         PacketDistributor.sendToServer(new UpgradeStatPayload(statKey, amount));
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0 && !this.closing && this.unrollProgress >= CONTENT_REVEAL_AT && this.currentTab == SubTab.STORY) {
+            StoryProgressData story = getStorySafely();
+            StoryChapterLayoutHelper.ChapterTreeLayout tree = StoryChapterLayoutHelper.computeLayout(story);
+            List<StoryChapterLayoutHelper.ChapterNode> nodes = tree.nodes();
+
+            if (!nodes.isEmpty()) {
+                int marginX = getMarginX();
+                int panelWidth = getPanelWidth();
+                int panelTop = getPanelTop();
+                int singleWidth = Math.min(this.width - (marginX * 2), Math.max(panelWidth * 2, Math.round(this.width * 0.56F)));
+                int singleX = (this.width - singleWidth) / 2;
+
+                int textX = singleX + PANEL_INNER_PADDING + 6;
+                int treeTopY = panelTop + 22;
+                int maxNodeRight = singleX + singleWidth - PANEL_INNER_PADDING - 12;
+                int availableTreeWidth = Math.max(40, maxNodeRight - textX);
+                int stepX = nodes.size() > 1
+                        ? Math.min(StoryChapterLayoutHelper.NODE_SPACING_X, availableTreeWidth / nodes.size())
+                        : StoryChapterLayoutHelper.NODE_SPACING_X;
+                stepX = Math.max(24, stepX);
+
+                int r = StoryChapterLayoutHelper.NODE_RADIUS;
+                int nodeCenterY = treeTopY + (tree.totalHeight() / 2);
+
+                for (int i = 0; i < nodes.size(); i++) {
+                    StoryChapterLayoutHelper.ChapterNode node = nodes.get(i);
+                    int cx = textX + (i * stepX) + (stepX / 2);
+                    int cy = nodeCenterY;
+
+                    if (mouseX >= cx - r - 2 && mouseX <= cx + r + 2
+                            && mouseY >= cy - r - 2 && mouseY <= cy + r + 2) {
+                        // Só permite inspecionar missões já liberadas (concluídas, atual ou prontas)
+                        if (isNodeAccessible(node)) {
+                            this.selectedStoryChapter = node.chapter();
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -423,6 +516,17 @@ public class NarutoStatsScreen extends Screen {
             widget.active = showStatWidgets;
         }
 
+        StoryProgressData storyForBtn = getStorySafely();
+        boolean showStoryClaim = contentReady
+                && (this.currentTab == SubTab.STORY)
+                && !storyForBtn.isAllCompleted()
+                && storyForBtn.currentChapterReady()
+                && this.selectedStoryChapter == storyForBtn.getCurrentChapter();
+        if (this.claimStoryButton != null) {
+            this.claimStoryButton.visible = showStoryClaim;
+            this.claimStoryButton.active = showStoryClaim;
+        }
+
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
         if (!contentReady) {
@@ -432,7 +536,7 @@ public class NarutoStatsScreen extends Screen {
         if (this.currentTab == SubTab.STATS) {
             renderStatsContent(guiGraphics, mc, mouseX, mouseY);
         } else {
-            renderSubTabContent(guiGraphics, this.currentTab);
+            renderSubTabContent(guiGraphics, this.currentTab, mouseX, mouseY);
         }
 
         if (this.hoveredTooltip != null && !this.hoveredTooltip.isEmpty()) {
@@ -687,7 +791,7 @@ public class NarutoStatsScreen extends Screen {
         );
     }
 
-    private void renderSubTabContent(GuiGraphics guiGraphics, SubTab tab) {
+    private void renderSubTabContent(GuiGraphics guiGraphics, SubTab tab, int mouseX, int mouseY) {
         int marginX = getMarginX();
         int panelWidth = getPanelWidth();
         int panelHeight = getPanelHeight();
@@ -695,6 +799,126 @@ public class NarutoStatsScreen extends Screen {
 
         int singleWidth = Math.min(this.width - (marginX * 2), Math.max(panelWidth * 2, Math.round(this.width * 0.56F)));
         int singleX = (this.width - singleWidth) / 2;
+
+        if (tab == SubTab.STORY) {
+            StoryProgressData story = getStorySafely();
+
+            if (this.selectedStoryChapter != null && this.selectedStoryChapter.index > story.getCurrentChapter().index && !story.isAllCompleted()) {
+                this.selectedStoryChapter = null;
+            }
+
+            String title = "HISTÓRIA PRINCIPAL";
+            int titleX = singleX + (singleWidth - this.font.width(title)) / 2;
+            guiGraphics.drawString(this.font, Component.literal(title), titleX, panelTop + 10, TEXT_BLACK, false);
+
+            int textX = singleX + PANEL_INNER_PADDING + 6;
+            int y = panelTop + 22;
+
+            StoryChapterLayoutHelper.ChapterTreeLayout tree = StoryChapterLayoutHelper.computeLayout(story);
+            int maxNodeRight = singleX + singleWidth - PANEL_INNER_PADDING - 12;
+            int availableTreeWidth = Math.max(40, maxNodeRight - textX);
+            int stepX = tree.nodes().size() > 1
+                    ? Math.min(StoryChapterLayoutHelper.NODE_SPACING_X, availableTreeWidth / tree.nodes().size())
+                    : StoryChapterLayoutHelper.NODE_SPACING_X;
+            stepX = Math.max(24, stepX);
+
+            int treeTopY = y;
+            int r = StoryChapterLayoutHelper.NODE_RADIUS;
+            int nodeCenterY = treeTopY + (tree.totalHeight() / 2);
+
+            for (int i = 0; i < tree.nodes().size(); i++) {
+                StoryChapterLayoutHelper.ChapterNode node = tree.nodes().get(i);
+                boolean accessible = isNodeAccessible(node);
+                int cx = textX + (i * stepX) + (stepX / 2);
+                int cy = nodeCenterY;
+
+                if (i > 0) {
+                    int prevCx = textX + ((i - 1) * stepX) + (stepX / 2);
+                    guiGraphics.fill(prevCx + r, cy - 1, cx - r, cy + 1, 0xFF5A381E);
+                }
+
+                boolean isSelected = accessible && this.selectedStoryChapter == node.chapter();
+                int borderColor = isSelected ? 0xFFFFD54F : BORDER_OUTER;
+                int borderExpand = isSelected ? 2 : 1;
+
+                int fillColor = node.completed()
+                        ? 0xFF2E7D32
+                        : (node.ready() ? 0xFF1E88E5 : (node.current() ? 0xFFC67C1B : 0xFF5C5346));
+
+                guiGraphics.fill(cx - r - borderExpand, cy - r - borderExpand, cx + r + borderExpand, cy + r + borderExpand, borderColor);
+                guiGraphics.fill(cx - r, cy - r, cx + r, cy + r, fillColor);
+
+                String idxLabel = Integer.toString(node.chapter().index + 1);
+                guiGraphics.drawString(
+                        this.font,
+                        Component.literal(idxLabel),
+                        cx - (this.font.width(idxLabel) / 2),
+                        cy - (this.font.lineHeight / 2) + 1,
+                        0xFFFFFFFF,
+                        false
+                );
+
+                if (mouseX >= cx - r - 1 && mouseX <= cx + r + 1 && mouseY >= cy - r - 1 && mouseY <= cy + r + 1) {
+                    if (!accessible) {
+                        this.hoveredTooltip = List.of(
+                                Component.literal("§7Bloqueado — conclua a missão anterior primeiro")
+                        );
+                    } else {
+                        String statusLine = node.completed()
+                                ? "§aConcluído"
+                                : (node.ready() ? "§bPronto para concluir" : "§6Em andamento");
+                        this.hoveredTooltip = List.of(
+                                Component.literal("§f§l" + node.chapter().title),
+                                Component.literal("§7" + node.chapter().arc),
+                                Component.literal(statusLine)
+                        );
+                    }
+                }
+            }
+
+            y = treeTopY + tree.totalHeight() + 6;
+
+            if (this.selectedStoryChapter == null) {
+                guiGraphics.drawString(
+                        this.font,
+                        Component.literal("Clique em uma missão liberada na árvore acima para ver a descrição."),
+                        textX,
+                        y + 6,
+                        TEXT_BLACK,
+                        false
+                );
+                return;
+            }
+
+            StoryChapter inspected = this.selectedStoryChapter;
+            guiGraphics.drawString(this.font, Component.literal(inspected.title + " (" + inspected.arc + ")"), textX, y, TEXT_BLACK, false);
+            y += 13;
+            guiGraphics.drawString(this.font, Component.literal(inspected.summary), textX, y, TEXT_BLACK, false);
+            y += 16;
+
+            guiGraphics.drawString(this.font, Component.literal("Objetivos:"), textX, y, TEXT_BLACK, false);
+            y += 11;
+            for (String obj : inspected.objectives) {
+                guiGraphics.drawString(this.font, Component.literal("• " + obj), textX + 6, y, TEXT_BLACK, false);
+                y += 11;
+            }
+
+            y += 4;
+            String counters = String.format(
+                    Locale.US,
+                    "Abates: %d  |  Golpes: %d  |  Capítulos: %d/%d",
+                    story.mobsDefeated(),
+                    story.combatHitsLanded(),
+                    Math.max(0, story.highestCompletedIndex() + 1),
+                    StoryChapter.values().length
+            );
+            guiGraphics.drawString(this.font, Component.literal(counters), textX, y, TEXT_BLACK, false);
+            y += 13;
+
+            String rewards = "Recompensa: +" + inspected.rewardAp + " AP  |  +" + formatNumber(inspected.rewardTp) + " TP";
+            guiGraphics.drawString(this.font, Component.literal(rewards), textX, y, TEXT_BLACK, false);
+            return;
+        }
 
         String title = tab.label.toUpperCase(Locale.ROOT);
         int titleX = singleX + (singleWidth - this.font.width(title)) / 2;
@@ -828,6 +1052,15 @@ public class NarutoStatsScreen extends Screen {
             return synced != null ? synced : DynamicGrowthData.DEFAULT;
         } catch (Throwable ignored) {
             return DynamicGrowthData.DEFAULT;
+        }
+    }
+
+    private static StoryProgressData getStorySafely() {
+        try {
+            StoryProgressData synced = ClientStoryData.get();
+            return synced != null ? synced : StoryProgressData.DEFAULT;
+        } catch (Throwable ignored) {
+            return StoryProgressData.DEFAULT;
         }
     }
 }

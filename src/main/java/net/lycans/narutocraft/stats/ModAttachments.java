@@ -1,6 +1,7 @@
 package net.lycans.narutocraft.stats;
 
 import net.lycans.narutocraft.NarutoCraft;
+import net.lycans.narutocraft.story.StoryProgressData;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -31,6 +32,14 @@ public class ModAttachments {
             ATTACHMENT_TYPES.register("dynamic_growth", () ->
                     AttachmentType.builder(() -> DynamicGrowthData.DEFAULT)
                             .serialize(DynamicGrowthData.CODEC)
+                            .copyOnDeath()
+                            .build()
+            );
+
+    public static final Supplier<AttachmentType<StoryProgressData>> STORY_PROGRESS =
+            ATTACHMENT_TYPES.register("story_progress", () ->
+                    AttachmentType.builder(() -> StoryProgressData.DEFAULT)
+                            .serialize(StoryProgressData.CODEC)
                             .copyOnDeath()
                             .build()
             );

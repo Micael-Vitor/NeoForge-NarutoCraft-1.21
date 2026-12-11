@@ -4,6 +4,7 @@ import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.stats.DynamicGrowthData;
 import net.lycans.narutocraft.stats.ModAttachments;
 import net.lycans.narutocraft.stats.PlayerStats;
+import net.lycans.narutocraft.story.StoryProgressData;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -39,6 +40,18 @@ public class ModNetwork {
                 SyncGrowthPayload.STREAM_CODEC,
                 SyncGrowthPayload::handleClient
         );
+
+        registrar.playToClient(
+                SyncStoryPayload.TYPE,
+                SyncStoryPayload.STREAM_CODEC,
+                SyncStoryPayload::handleClient
+        );
+
+        registrar.playToServer(
+                ClaimStoryChapterPayload.TYPE,
+                ClaimStoryChapterPayload.STREAM_CODEC,
+                ClaimStoryChapterPayload::handleServer
+        );
     }
 
     // Lê os stats atuais do jogador no servidor e envia para o cliente dele
@@ -51,4 +64,10 @@ public class ModNetwork {
         DynamicGrowthData data = player.getData(ModAttachments.DYNAMIC_GROWTH);
         PacketDistributor.sendToPlayer(player, new SyncGrowthPayload(data));
     }
+
+    public static void syncStoryToPlayer(ServerPlayer player) {
+        StoryProgressData data = player.getData(ModAttachments.STORY_PROGRESS);
+        PacketDistributor.sendToPlayer(player, new SyncStoryPayload(data));
+    }
+
 }
