@@ -52,6 +52,11 @@ public class ModNetwork {
                 ClaimStoryChapterPayload.STREAM_CODEC,
                 ClaimStoryChapterPayload::handleServer
         );
+        registrar.playToServer(
+                StartStoryChapterPayload.TYPE,
+                StartStoryChapterPayload.STREAM_CODEC,
+                StartStoryChapterPayload::handle
+        );
     }
 
     // Lê os stats atuais do jogador no servidor e envia para o cliente dele

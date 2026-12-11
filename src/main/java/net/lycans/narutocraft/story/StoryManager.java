@@ -24,54 +24,113 @@ import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Gerenciador da História Principal (lado do servidor).
- * Usa os attachments, rede e métodos já existentes no projeto:
- * - ModAttachments.STORY_PROGRESS / StoryProgressData
- * - ModAttachments.PLAYER_STATS / PlayerStats (concede AP e TP sem alterar tpBoughtPoints)
- * - ModNetwork.syncStoryToPlayer / ModNetwork.syncToPlayer
+ * Só começa a contabilizar/validar os objetivos de um capítulo depois que o jogador
+ * clicar no botão "Iniciar Missão" na aba Story.
  */
 @EventBusSubscriber(modid = NarutoCraft.MODID)
 public class StoryManager {
 
-    // Jogadores que derrotaram o inimigo "mizuki" (HostileEnemyEntity) nesta sessão
-    private static final Set<UUID> MIZUKI_DEFEATED_PLAYERS = ConcurrentHashMap.newKeySet();
+    // Mapa: UUID do jogador -> conjunto de índices de capítulos já iniciados (0, 1, 2...)
+    private static final Map<UUID, Set<Integer>> STARTED_CHAPTERS_BY_PLAYER = new ConcurrentHashMap<>();
 
-    // Requisito genérico (Item + quantidade mínima exigida)
+    // Mapa: UUID do jogador -> conjunto de IDs de inimigos derrotados ("mizuki", "zabuza", etc.)
+    private static final Map<UUID, Set<String>> DEFEATED_ENEMIES_BY_PLAYER = new ConcurrentHashMap<>();
+
     public record ItemRequirement(Item item, int amount) {}
 
-    // Requisitos de itens do Capítulo 1 (3 de cada tinta nativa entregues ao Naruto)
     private static final ItemRequirement[] CHAPTER_1_ITEMS = {
             new ItemRequirement(Items.RED_DYE, 3),
             new ItemRequirement(Items.YELLOW_DYE, 3),
             new ItemRequirement(Items.BLUE_DYE, 3)
     };
 
-    // Condições automáticas por capítulo (sem precisar de NPC).
-    // CHAPTER_1 retorna false aqui porque exige falar com o NPC "naruto" e entregar as tintas.
+    // Inicia o capítulo atual do jogador para começar a contabilizar os objetivos
+    public static void startCurrentChapter(ServerPlayer player) {
+        if (player == null) {
+            return;
+        }
+
+        StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
+        if (story == null || story.isAllCompleted()) {
+            return;
+        }
+
+        StoryChapter current = story.getCurrentChapter();
+        STARTED_CHAPTERS_BY_PLAYER
+                .computeIfAbsent(player.getUUID(), ignored -> ConcurrentHashMap.newKeySet())
+                .add(current.index);
+
+        player.sendSystemMessage(Component.literal(
+                "Missão iniciada: " + current.title + "! Agora os objetivos estão sendo contabilizados."
+        ).withStyle(ChatFormatting.YELLOW));
+
+        evaluateAndSync(player);
+    }
+
+    // Verifica se o jogador já clicou em "Iniciar Missão" para este capítulo
+    public static boolean hasStartedChapter(ServerPlayer player, StoryChapter chapter) {
+        if (player == null || chapter == null) {
+            return false;
+        }
+        Set<Integer> started = STARTED_CHAPTERS_BY_PLAYER.get(player.getUUID());
+        return started != null && started.contains(chapter.index);
+    }
+
+    private static void markEnemyDefeated(ServerPlayer player, String enemyId) {
+        if (player == null || enemyId == null || enemyId.isBlank()) {
+            return;
+        }
+        String normalizedId = enemyId.trim().toLowerCase(Locale.ROOT);
+        DEFEATED_ENEMIES_BY_PLAYER
+                .computeIfAbsent(player.getUUID(), ignored -> ConcurrentHashMap.newKeySet())
+                .add(normalizedId);
+    }
+
+    public static boolean hasDefeatedEnemy(ServerPlayer player, String enemyId) {
+        if (player == null || enemyId == null || enemyId.isBlank()) {
+            return false;
+        }
+        Set<String> defeated = DEFEATED_ENEMIES_BY_PLAYER.get(player.getUUID());
+        return defeated != null && defeated.contains(enemyId.trim().toLowerCase(Locale.ROOT));
+    }
+
+    public static void clearSessionStoryFlags(ServerPlayer player) {
+        if (player != null) {
+            STARTED_CHAPTERS_BY_PLAYER.remove(player.getUUID());
+            DEFEATED_ENEMIES_BY_PLAYER.remove(player.getUUID());
+        }
+    }
+
+    // Condições automáticas por capítulo (exige que o capítulo tenha sido iniciado primeiro)
     private static boolean isAutoConditionMet(
             StoryChapter chapter,
             ServerPlayer player,
             PlayerStats stats,
             StoryProgressData story
     ) {
+        if (!hasStartedChapter(player, chapter)) {
+            return false;
+        }
+
         return switch (chapter) {
             case CHAPTER_1 -> false;
             case CHAPTER_2 -> hasItem(player, ModItens.KUNAI.get(), 3);
-            case CHAPTER_3 -> MIZUKI_DEFEATED_PLAYERS.contains(player.getUUID());
+            case CHAPTER_9 -> hasDefeatedEnemy(player, "mizuki");
         };
     }
 
-    // Verifica se a entidade clicada é uma StoryEntity com o ID esperado ("naruto", "kakashi", "guy"...)
     private static boolean isStoryNpc(Entity target, String expectedStoryId) {
         return target instanceof StoryEntity storyEntity && storyEntity.isStoryId(expectedStoryId);
     }
 
-    // Verifica diretamente (>=) se o jogador possui a quantidade do item no inventário
     public static boolean hasItem(ServerPlayer player, Item item, int requiredAmount) {
         if (requiredAmount <= 0) {
             return true;
@@ -86,7 +145,6 @@ public class StoryManager {
         ) >= requiredAmount;
     }
 
-    // Verifica se todos os requisitos de um array de itens foram atendidos
     public static boolean hasAllItems(ServerPlayer player, ItemRequirement... requirements) {
         if (player == null || requirements == null) {
             return false;
@@ -99,21 +157,6 @@ public class StoryManager {
         return true;
     }
 
-    // Consome uma quantidade de um item caso o jogador possua o suficiente
-    public static boolean consumeItem(ServerPlayer player, Item item, int amount) {
-        if (!hasItem(player, item, amount)) {
-            return false;
-        }
-        player.getInventory().clearOrCountMatchingItems(
-                stack -> !stack.isEmpty() && stack.is(item),
-                amount,
-                player.inventoryMenu.getCraftSlots()
-        );
-        player.inventoryMenu.broadcastChanges();
-        return true;
-    }
-
-    // Consome múltiplos itens de forma atômica (só remove se todos estiverem presentes)
     public static boolean consumeItems(ServerPlayer player, ItemRequirement... requirements) {
         if (!hasAllItems(player, requirements)) {
             return false;
@@ -129,7 +172,6 @@ public class StoryManager {
         return true;
     }
 
-    // Entrega ao clicar com botão direito na StoryEntity do capítulo
     @SubscribeEvent
     public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) {
@@ -146,8 +188,14 @@ public class StoryManager {
 
         StoryChapter current = story.getCurrentChapter();
 
-        // Capítulo 1: exige falar com o NPC de ID "naruto" e entregar as 3 tintas de cada cor
         if (current == StoryChapter.CHAPTER_1 && isStoryNpc(event.getTarget(), "naruto")) {
+            if (!hasStartedChapter(player, StoryChapter.CHAPTER_1)) {
+                player.sendSystemMessage(Component.literal(
+                        "Naruto: Abra a aba Story (V) e clique em \"Iniciar Missão\" antes de falar comigo!"
+                ).withStyle(ChatFormatting.YELLOW));
+                return;
+            }
+
             if (story.currentChapterReady()) {
                 player.sendSystemMessage(Component.literal(
                         "Naruto: Já recebi as tintas! Abra a aba Story para concluir o capítulo."
@@ -173,6 +221,7 @@ public class StoryManager {
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            clearSessionStoryFlags(player);
             evaluateAndSync(player);
         }
     }
@@ -213,7 +262,9 @@ public class StoryManager {
         Entity attacker = event.getSource().getEntity();
         if (attacker instanceof ServerPlayer player && event.getEntity() != player) {
             StoryProgressData current = player.getData(ModAttachments.STORY_PROGRESS);
-            player.setData(ModAttachments.STORY_PROGRESS, current.withIncrementedHit());
+            if (!current.isAllCompleted() && hasStartedChapter(player, current.getCurrentChapter())) {
+                player.setData(ModAttachments.STORY_PROGRESS, current.withIncrementedHit());
+            }
             evaluateAndSync(player);
         }
     }
@@ -226,21 +277,29 @@ public class StoryManager {
         Entity killer = event.getSource().getEntity();
         LivingEntity victim = event.getEntity();
         if (killer instanceof ServerPlayer player && victim != player) {
-            // Capítulo 3: detecta quando o jogador derrota um HostileEnemyEntity com ID "mizuki"
-            if (victim instanceof HostileEnemyEntity enemy && enemy.isEnemyType("mizuki")) {
-                MIZUKI_DEFEATED_PLAYERS.add(player.getUUID());
-                player.sendSystemMessage(Component.literal(
-                        "Você derrotou Mizuki! Abra a aba Story (V) para concluir o Capítulo 3."
-                ).withStyle(ChatFormatting.GOLD));
+            StoryProgressData current = player.getData(ModAttachments.STORY_PROGRESS);
+            boolean activeChapterStarted = !current.isAllCompleted()
+                    && hasStartedChapter(player, current.getCurrentChapter());
+
+            // Só contabiliza a derrota de inimigos da história se a missão correspondente estiver iniciada
+            if (activeChapterStarted && victim instanceof HostileEnemyEntity enemy) {
+                String enemyId = enemy.getEnemyTypeId();
+                markEnemyDefeated(player, enemyId);
+
+                if (current.getCurrentChapter() == StoryChapter.CHAPTER_9 && "mizuki".equals(enemyId)) {
+                    player.sendSystemMessage(Component.literal(
+                            "Você derrotou Mizuki! Abra a aba Story (V) para concluir o Capítulo 3."
+                    ).withStyle(ChatFormatting.GOLD));
+                }
             }
 
-            StoryProgressData current = player.getData(ModAttachments.STORY_PROGRESS);
-            player.setData(ModAttachments.STORY_PROGRESS, current.withIncrementedKill());
+            if (activeChapterStarted) {
+                player.setData(ModAttachments.STORY_PROGRESS, current.withIncrementedKill());
+            }
             evaluateAndSync(player);
         }
     }
 
-    // Reavalia se o capítulo atual está pronto e sincroniza o estado com o cliente
     public static void evaluateAndSync(ServerPlayer player) {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
         StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
@@ -258,14 +317,15 @@ public class StoryManager {
         ModNetwork.syncStoryToPlayer(player);
     }
 
-    // Reseta o progresso da história e limpa flags temporárias de missão
     public static void resetStoryProgress(ServerPlayer player) {
-        MIZUKI_DEFEATED_PLAYERS.remove(player.getUUID());
+        if (player == null) {
+            return;
+        }
+        clearSessionStoryFlags(player);
         player.setData(ModAttachments.STORY_PROGRESS, StoryProgressData.DEFAULT);
         evaluateAndSync(player);
     }
 
-    // Conclui o capítulo atual, entrega AP/TP sem mexer em tpBoughtPoints e avança
     public static boolean completeCurrentChapter(ServerPlayer player) {
         evaluateAndSync(player);
         StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);

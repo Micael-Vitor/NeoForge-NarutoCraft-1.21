@@ -6,6 +6,7 @@ import net.lycans.narutocraft.network.ClaimStoryChapterPayload;
 import net.lycans.narutocraft.network.ClientGrowthData;
 import net.lycans.narutocraft.network.ClientStatsData;
 import net.lycans.narutocraft.network.ClientStoryData;
+import net.lycans.narutocraft.network.StartStoryChapterPayload;
 import net.lycans.narutocraft.network.UpgradeStatPayload;
 import net.lycans.narutocraft.sound.ModSounds;
 import net.lycans.narutocraft.stats.DynamicGrowthConfig;
@@ -28,8 +29,10 @@ import net.minecraft.sounds.SoundEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Tela interativa de Status e Sub-Abas aberta pela tecla V.
@@ -131,6 +134,8 @@ public class NarutoStatsScreen extends Screen {
     // =========================================================================
     // 5. ESTADO INTERNO DA TELA
     // =========================================================================
+    private static final Set<Integer> CLIENT_STARTED_CHAPTERS = new HashSet<>();
+
     private int stepAmount = 1;
 
     private SubTab currentTab = SubTab.STATS;
@@ -144,6 +149,7 @@ public class NarutoStatsScreen extends Screen {
     private boolean playedCloseSound = false;
 
     private final List<AbstractWidget> statWidgets = new ArrayList<>();
+    private Button startStoryButton;
     private Button claimStoryButton;
     private List<Component> hoveredTooltip = null;
     private StoryChapter selectedStoryChapter = null;
@@ -154,6 +160,25 @@ public class NarutoStatsScreen extends Screen {
 
     private static boolean isNodeAccessible(StoryChapterLayoutHelper.ChapterNode node) {
         return node.completed() || node.current() || node.ready();
+    }
+
+    private int getStoryNodeCenterX(int index, int nodeCount, int singleX, int singleWidth) {
+        int innerLeft = singleX + PANEL_INNER_PADDING + 8;
+        int innerRight = singleX + singleWidth - PANEL_INNER_PADDING - 8;
+        int innerWidth = Math.max(40, innerRight - innerLeft);
+
+        int idealStepX = Math.max(
+                StoryChapterLayoutHelper.NODE_SPACING_X,
+                (StoryChapterLayoutHelper.NODE_RADIUS * 2) + 22
+        );
+        int stepX = nodeCount > 1
+                ? Math.min(idealStepX, innerWidth / nodeCount)
+                : idealStepX;
+        stepX = Math.max((StoryChapterLayoutHelper.NODE_RADIUS * 2) + 8, stepX);
+
+        int totalSpan = (nodeCount - 1) * stepX;
+        int firstCenterX = singleX + (singleWidth - totalSpan) / 2;
+        return firstCenterX + (index * stepX);
     }
 
     private void playScrollSound(SoundEvent soundEvent, float volume, float pitch) {
@@ -431,15 +456,27 @@ public class NarutoStatsScreen extends Screen {
 
         int singleWidth = Math.min(this.width - (getMarginX() * 2), Math.max(getPanelWidth() * 2, Math.round(this.width * 0.56F)));
         int singleX = (this.width - singleWidth) / 2;
-        int claimBtnW = 130;
-        int claimBtnX = singleX + (singleWidth - claimBtnW) / 2;
-        int claimBtnY = getPanelTop() + getPanelHeight() - 26;
+        int actionBtnW = 130;
+        int actionBtnX = singleX + (singleWidth - actionBtnW) / 2;
+        int actionBtnY = getPanelTop() + getPanelHeight() - 26;
+
+        this.startStoryButton = Button.builder(Component.literal("Iniciar Missão"), btn -> {
+                    if (this.selectedStoryChapter != null) {
+                        CLIENT_STARTED_CHAPTERS.add(this.selectedStoryChapter.index);
+                    }
+                    PacketDistributor.sendToServer(StartStoryChapterPayload.INSTANCE);
+                })
+                .bounds(actionBtnX, actionBtnY, actionBtnW, 16)
+                .build();
+        this.startStoryButton.visible = false;
+        this.startStoryButton.active = false;
+        this.addRenderableWidget(this.startStoryButton);
 
         this.claimStoryButton = Button.builder(Component.literal("Concluir Capítulo"), btn -> {
                     PacketDistributor.sendToServer(ClaimStoryChapterPayload.INSTANCE);
                     this.selectedStoryChapter = null;
                 })
-                .bounds(claimBtnX, claimBtnY, claimBtnW, 16)
+                .bounds(actionBtnX, actionBtnY, actionBtnW, 16)
                 .build();
         this.claimStoryButton.visible = false;
         this.claimStoryButton.active = false;
@@ -468,26 +505,17 @@ public class NarutoStatsScreen extends Screen {
                 int singleWidth = Math.min(this.width - (marginX * 2), Math.max(panelWidth * 2, Math.round(this.width * 0.56F)));
                 int singleX = (this.width - singleWidth) / 2;
 
-                int textX = singleX + PANEL_INNER_PADDING + 6;
-                int treeTopY = panelTop + 22;
-                int maxNodeRight = singleX + singleWidth - PANEL_INNER_PADDING - 12;
-                int availableTreeWidth = Math.max(40, maxNodeRight - textX);
-                int stepX = nodes.size() > 1
-                        ? Math.min(StoryChapterLayoutHelper.NODE_SPACING_X, availableTreeWidth / nodes.size())
-                        : StoryChapterLayoutHelper.NODE_SPACING_X;
-                stepX = Math.max(24, stepX);
-
+                int treeTopY = panelTop + 26;
                 int r = StoryChapterLayoutHelper.NODE_RADIUS;
                 int nodeCenterY = treeTopY + (tree.totalHeight() / 2);
 
                 for (int i = 0; i < nodes.size(); i++) {
                     StoryChapterLayoutHelper.ChapterNode node = nodes.get(i);
-                    int cx = textX + (i * stepX) + (stepX / 2);
+                    int cx = getStoryNodeCenterX(i, nodes.size(), singleX, singleWidth);
                     int cy = nodeCenterY;
 
                     if (mouseX >= cx - r - 2 && mouseX <= cx + r + 2
                             && mouseY >= cy - r - 2 && mouseY <= cy + r + 2) {
-                        // Só permite inspecionar missões já liberadas (concluídas, atual ou prontas)
                         if (isNodeAccessible(node)) {
                             this.selectedStoryChapter = node.chapter();
                         }
@@ -516,15 +544,18 @@ public class NarutoStatsScreen extends Screen {
             widget.active = showStatWidgets;
         }
 
-        StoryProgressData storyForBtn = getStorySafely();
-        boolean showStoryClaim = contentReady
-                && (this.currentTab == SubTab.STORY)
-                && !storyForBtn.isAllCompleted()
-                && storyForBtn.currentChapterReady()
-                && this.selectedStoryChapter == storyForBtn.getCurrentChapter();
+        // Esconde por padrão; renderSubTabContent posiciona e ativa o botão certo quando um capítulo válido é selecionado
+        if (this.startStoryButton != null) {
+            this.startStoryButton.visible = false;
+            this.startStoryButton.active = false;
+        }
         if (this.claimStoryButton != null) {
-            this.claimStoryButton.visible = showStoryClaim;
-            this.claimStoryButton.active = showStoryClaim;
+            this.claimStoryButton.visible = false;
+            this.claimStoryButton.active = false;
+        }
+
+        if (contentReady && this.currentTab == SubTab.STORY) {
+            updateStoryActionButtons();
         }
 
         super.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -544,6 +575,51 @@ public class NarutoStatsScreen extends Screen {
         }
     }
 
+    private void updateStoryActionButtons() {
+        StoryProgressData story = getStorySafely();
+
+        // Se a história foi resetada (voltou ao índice 0 sem nenhum capítulo concluído), limpa cache local
+        if (story.highestCompletedIndex() < 0 && story.getCurrentChapter() == StoryChapter.CHAPTER_1 && !story.currentChapterReady()) {
+            CLIENT_STARTED_CHAPTERS.removeIf(idx -> idx > 0);
+        }
+
+        if (this.selectedStoryChapter == null || story.isAllCompleted()) {
+            return;
+        }
+
+        StoryChapter current = story.getCurrentChapter();
+        if (this.selectedStoryChapter != current) {
+            return;
+        }
+
+        int marginX = getMarginX();
+        int panelWidth = getPanelWidth();
+        int panelTop = getPanelTop();
+        int singleWidth = Math.min(this.width - (marginX * 2), Math.max(panelWidth * 2, Math.round(this.width * 0.56F)));
+        int singleX = (this.width - singleWidth) / 2;
+
+        StoryChapterLayoutHelper.ChapterTreeLayout tree = StoryChapterLayoutHelper.computeLayout(story);
+        int y = panelTop + 26 + tree.totalHeight() + 6;
+        y += 13 + 16 + 11 + (current.objectives.size() * 11) + 4 + 13 + 14;
+
+        int btnX = singleX + (singleWidth - 130) / 2;
+        int btnY = Math.min(panelTop + getPanelHeight() - 22, y);
+
+        boolean started = story.currentChapterReady() || CLIENT_STARTED_CHAPTERS.contains(current.index);
+
+        if (!started && this.startStoryButton != null) {
+            this.startStoryButton.setX(btnX);
+            this.startStoryButton.setY(btnY);
+            this.startStoryButton.visible = true;
+            this.startStoryButton.active = true;
+        } else if (story.currentChapterReady() && this.claimStoryButton != null) {
+            this.claimStoryButton.setX(btnX);
+            this.claimStoryButton.setY(btnY);
+            this.claimStoryButton.visible = true;
+            this.claimStoryButton.active = true;
+        }
+    }
+
     private void renderStatsContent(GuiGraphics guiGraphics, Minecraft mc, int mouseX, int mouseY) {
         PlayerStats stats = getStatsSafely();
         DynamicGrowthData growth = getGrowthSafely();
@@ -560,7 +636,6 @@ public class NarutoStatsScreen extends Screen {
         int leftX = marginX;
         int rightX = this.width - marginX - panelWidth;
 
-        // 1. CENTRO LIVRE: NOME DO JOGADOR + NÍVEL VISUAL
         int topBoxWidth = Math.min(200, Math.max(130, Math.round(this.width * 0.20F)));
         int topBoxX = (this.width - topBoxWidth) / 2;
         int topBoxY = Math.max(TOP_SAFE_MARGIN - 8, panelTop - 36);
@@ -589,7 +664,6 @@ public class NarutoStatsScreen extends Screen {
                 false
         );
 
-        // 2. PERGAMINHO ESQUERDO: INFORMAÇÕES + ATRIBUTOS + CUSTO NO LUGAR DO LOSANGO
         int infoTitleX = leftX + (panelWidth - this.font.width("INFORMAÇÕES")) / 2;
         guiGraphics.drawString(this.font, Component.literal("INFORMAÇÕES"), infoTitleX, panelTop + 10, TEXT_BLACK, false);
 
@@ -661,7 +735,6 @@ public class NarutoStatsScreen extends Screen {
             );
         }
 
-        // 3. PERGAMINHO DIREITO: ESTATÍSTICAS
         int statsTitleX = rightX + (panelWidth - this.font.width("ESTATÍSTICAS")) / 2;
         guiGraphics.drawString(this.font, Component.literal("ESTATÍSTICAS"), statsTitleX, panelTop + 10, TEXT_BLACK, false);
 
@@ -770,7 +843,6 @@ public class NarutoStatsScreen extends Screen {
                 )
         );
 
-        // 4. CENTRO LIVRE: SKIN / BONECO 3D DO JOGADOR
         int centerX = this.width / 2;
         int entityTop = subBoxY + 22;
         int entityBottom = Math.min(panelTop + panelHeight - 4, this.height - BOTTOM_SAFE_MARGIN - 2);
@@ -803,7 +875,9 @@ public class NarutoStatsScreen extends Screen {
         if (tab == SubTab.STORY) {
             StoryProgressData story = getStorySafely();
 
-            if (this.selectedStoryChapter != null && this.selectedStoryChapter.index > story.getCurrentChapter().index && !story.isAllCompleted()) {
+            if (this.selectedStoryChapter != null
+                    && this.selectedStoryChapter.index > story.getCurrentChapter().index
+                    && !story.isAllCompleted()) {
                 this.selectedStoryChapter = null;
             }
 
@@ -812,28 +886,20 @@ public class NarutoStatsScreen extends Screen {
             guiGraphics.drawString(this.font, Component.literal(title), titleX, panelTop + 10, TEXT_BLACK, false);
 
             int textX = singleX + PANEL_INNER_PADDING + 6;
-            int y = panelTop + 22;
+            int treeTopY = panelTop + 26;
 
             StoryChapterLayoutHelper.ChapterTreeLayout tree = StoryChapterLayoutHelper.computeLayout(story);
-            int maxNodeRight = singleX + singleWidth - PANEL_INNER_PADDING - 12;
-            int availableTreeWidth = Math.max(40, maxNodeRight - textX);
-            int stepX = tree.nodes().size() > 1
-                    ? Math.min(StoryChapterLayoutHelper.NODE_SPACING_X, availableTreeWidth / tree.nodes().size())
-                    : StoryChapterLayoutHelper.NODE_SPACING_X;
-            stepX = Math.max(24, stepX);
-
-            int treeTopY = y;
             int r = StoryChapterLayoutHelper.NODE_RADIUS;
             int nodeCenterY = treeTopY + (tree.totalHeight() / 2);
 
             for (int i = 0; i < tree.nodes().size(); i++) {
                 StoryChapterLayoutHelper.ChapterNode node = tree.nodes().get(i);
                 boolean accessible = isNodeAccessible(node);
-                int cx = textX + (i * stepX) + (stepX / 2);
+                int cx = getStoryNodeCenterX(i, tree.nodes().size(), singleX, singleWidth);
                 int cy = nodeCenterY;
 
                 if (i > 0) {
-                    int prevCx = textX + ((i - 1) * stepX) + (stepX / 2);
+                    int prevCx = getStoryNodeCenterX(i - 1, tree.nodes().size(), singleX, singleWidth);
                     guiGraphics.fill(prevCx + r, cy - 1, cx - r, cy + 1, 0xFF5A381E);
                 }
 
@@ -876,7 +942,7 @@ public class NarutoStatsScreen extends Screen {
                 }
             }
 
-            y = treeTopY + tree.totalHeight() + 6;
+            int y = treeTopY + tree.totalHeight() + 6;
 
             if (this.selectedStoryChapter == null) {
                 guiGraphics.drawString(
@@ -1003,7 +1069,7 @@ public class NarutoStatsScreen extends Screen {
             return String.format(Locale.US, "%.2fM", value / 1_000_000.0D);
         }
         if (abs >= 10_000.0D) {
-            return String.format(Locale.US, "%.2fK", value / 1_000.0D);
+            return String.format(Locale.US, "%.2fK", value / 10_000.0D);
         }
         if (Math.abs(value - Math.rint(value)) < 0.0001D) {
             return Long.toString(Math.round(value));
@@ -1032,7 +1098,7 @@ public class NarutoStatsScreen extends Screen {
             return String.format(Locale.US, "%.2fM", value / 1_000_000.0D);
         }
         if (abs >= 10_000.0D) {
-            return String.format(Locale.US, "%.2fK", value / 1_000.0D);
+            return String.format(Locale.US, "%.2fK", value / 10_000.0D);
         }
         return Long.toString(value);
     }

@@ -40,7 +40,7 @@ public enum StoryChapter {
             2,      // Recompensa em AP livres
             100     // Recompensa em TP (sem encarecer tpBoughtPoints)
     ),
-    CHAPTER_3(
+    CHAPTER_9(
             2,
             "Capitulo 3: Derrotando Mizuki",
             "Treinamento Genin",

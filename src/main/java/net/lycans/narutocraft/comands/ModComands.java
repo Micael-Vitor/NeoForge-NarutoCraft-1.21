@@ -83,13 +83,13 @@ public class ModComands {
                                                         IntegerArgumentType.getInteger(ctx, "amount")
                                                 )))))
                         .then(Commands.literal("stamina")
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1, 1000000))
                                         .executes(ctx -> setStamina(
                                                 ctx.getSource().getPlayerOrException(),
                                                 IntegerArgumentType.getInteger(ctx, "amount")
                                         ))))
                         .then(Commands.literal("speed")
-                                .then(Commands.argument("amount", IntegerArgumentType.integer(0, 1000000))
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(1, 99999))
                                         .executes(ctx -> upgradeStat(
                                                 ctx.getSource().getPlayerOrException(),
                                                 "speed",
@@ -146,6 +146,7 @@ public class ModComands {
                 String.format(Locale.US,
                         "STR: %d | VIT: %d | RES: %d | NIN: %d | TP: %d | CHK: %d/%d | STM: %d/%d",
                         stats.strength(),
+                        stats.speed(),
                         stats.vitality(),
                         stats.resistance(),
                         stats.ninjutsu(),
@@ -171,6 +172,7 @@ public class ModComands {
         PlayerStats current = player.getData(ModAttachments.PLAYER_STATS);
         PlayerStats updated = switch (stat) {
             case "strength" -> current.upgradeStrength(amount);
+            case "speed" -> current.upgradeSpeed(amount);
             case "vitality" -> current.upgradeVitality(amount);
             case "resistance" -> current.upgradeResistance(amount);
             case "ninjutsu" -> current.upgradeNinjutsu(amount);
@@ -249,8 +251,7 @@ public class ModComands {
      * Reseta o progresso do Modo História para o início e sincroniza com a UI do jogador.
      */
     private static int resetStory(ServerPlayer player) {
-        player.setData(ModAttachments.STORY_PROGRESS, StoryProgressData.DEFAULT);
-        StoryManager.evaluateAndSync(player);
+        StoryManager.resetStoryProgress(player);
         player.sendSystemMessage(Component.literal("Progresso do Modo História redefinido para o início."));
         return 1;
     }
