@@ -33,15 +33,44 @@ public enum StoryChapter {
             1,
             "Capítulo 2: Primeiras Ferramentas",
             "Treinamento Genin",
-            "Reúna suas ferramentas ninja básicas para iniciar sua jornada.",
+            "Reúna suas ferramentas ninja básicas para se preparar para o exame genin",
             List.of(
-                    "Obtenha 3 Kunais no inventário"
+                    "Obtenha 1 Kunai",
+                    "Obtenha 5 Shurikens",
+                    "Obtenha 3 Shurikens Gigantes"
             ),
             2,      // Recompensa em AP livres
             100     // Recompensa em TP (sem encarecer tpBoughtPoints)
     ),
-    CHAPTER_9(
+
+    CHAPTER_3(
             2,
+            "Capítulo 4: Exame Genin",
+            "Treinamento Genin",
+            "Como parte do treinamento, Iruka-sensei passou nosso exercicios diarios",
+            List.of(
+                    "100 golpes no boneco de treinamento",
+                    "1000 blocos percorridos",
+                    "20 golpes defendidos"
+            ),
+            2,      // Recompensa em AP livres
+            100     // Recompensa em TP (sem encarecer tpBoughtPoints)
+    ),
+
+    CHAPTER_4(
+            3,
+            "Capitulo 3: Pergaminho Secreto",
+            "Treinamento Genin",
+            "Consiga o pergaminho secreto para ajudar a melhorar suas habilidades",
+            List.of(
+                    "Consiga 1 pergaminho secreto(clones)"
+            ),
+            5,
+            100
+    ),
+
+    CHAPTER_5(
+            4,
             "Capitulo 3: Derrotando Mizuki",
             "Treinamento Genin",
             "Mizuki enganou Naruto, agora precisa da minha ajuda para derrota-lo.",
