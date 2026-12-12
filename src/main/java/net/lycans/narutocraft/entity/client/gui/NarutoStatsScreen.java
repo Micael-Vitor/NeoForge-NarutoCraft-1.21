@@ -26,6 +26,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
@@ -544,7 +546,6 @@ public class NarutoStatsScreen extends Screen {
             widget.active = showStatWidgets;
         }
 
-        // Esconde por padrão; renderSubTabContent posiciona e ativa o botão certo quando um capítulo válido é selecionado
         if (this.startStoryButton != null) {
             this.startStoryButton.visible = false;
             this.startStoryButton.active = false;
@@ -578,7 +579,6 @@ public class NarutoStatsScreen extends Screen {
     private void updateStoryActionButtons() {
         StoryProgressData story = getStorySafely();
 
-        // Se a história foi resetada (voltou ao índice 0 sem nenhum capítulo concluído), limpa cache local
         if (story.highestCompletedIndex() < 0 && story.getCurrentChapter() == StoryChapter.CHAPTER_1 && !story.currentChapterReady()) {
             CLIENT_STARTED_CHAPTERS.removeIf(idx -> idx > 0);
         }
@@ -600,7 +600,7 @@ public class NarutoStatsScreen extends Screen {
 
         StoryChapterLayoutHelper.ChapterTreeLayout tree = StoryChapterLayoutHelper.computeLayout(story);
         int y = panelTop + 26 + tree.totalHeight() + 6;
-        y += 13 + 16 + 11 + (current.objectives.size() * 11) + 4 + 13 + 14;
+        y += 13 + 16 + 11 + (current.objectiveDefs.size() * 11) + 4 + 13 + 14;
 
         int btnX = singleX + (singleWidth - 130) / 2;
         int btnY = Math.min(panelTop + getPanelHeight() - 22, y);
@@ -864,6 +864,7 @@ public class NarutoStatsScreen extends Screen {
     }
 
     private void renderSubTabContent(GuiGraphics guiGraphics, SubTab tab, int mouseX, int mouseY) {
+        Minecraft mc = Minecraft.getInstance();
         int marginX = getMarginX();
         int panelWidth = getPanelWidth();
         int panelHeight = getPanelHeight();
@@ -964,8 +965,41 @@ public class NarutoStatsScreen extends Screen {
 
             guiGraphics.drawString(this.font, Component.literal("Objetivos:"), textX, y, TEXT_BLACK, false);
             y += 11;
-            for (String obj : inspected.objectives) {
-                guiGraphics.drawString(this.font, Component.literal("• " + obj), textX + 6, y, TEXT_BLACK, false);
+
+            boolean isCompletedChapter = inspected.index <= story.highestCompletedIndex();
+            boolean isStartedChapter = isCompletedChapter
+                    || story.currentChapterReady()
+                    || CLIENT_STARTED_CHAPTERS.contains(inspected.index);
+
+            for (StoryChapter.ChapterObjective def : inspected.objectiveDefs) {
+                int current;
+                if (isCompletedChapter) {
+                    current = def.target();
+                } else {
+                    current = switch (def.kind()) {
+                        case ITEM_COUNT -> (isStartedChapter && mc.player != null && def.itemSupplier() != null)
+                                ? countClientItem(mc, def.itemSupplier().get())
+                                : 0;
+                        case NPC_DELIVERY -> story.currentChapterReady() ? 1 : 0;
+                        case DUMMY_HITS -> isStartedChapter ? story.dummyHits() : 0;
+                        case BLOCKS_WALKED -> isStartedChapter ? story.blocksWalked() : 0;
+                        case BLOCKED_HITS -> isStartedChapter ? story.blockedHits() : 0;
+                        case ENEMY_DEFEATED -> (isStartedChapter && "mizuki".equalsIgnoreCase(def.targetId()) && story.mizukiDefeated())
+                                ? 1
+                                : 0;
+                    };
+                }
+
+                StoryChapter.ObjectiveProgress progressEntry =
+                        new StoryChapter.ObjectiveProgress(def.label(), current, def.target());
+                guiGraphics.drawString(
+                        this.font,
+                        Component.literal("• " + progressEntry.formatLine()),
+                        textX + 6,
+                        y,
+                        TEXT_BLACK,
+                        false
+                );
                 y += 11;
             }
 
@@ -993,6 +1027,24 @@ public class NarutoStatsScreen extends Screen {
         String info = "Aba " + tab.label + " — clique novamente ou em Status para voltar";
         int infoX = singleX + (singleWidth - this.font.width(info)) / 2;
         guiGraphics.drawString(this.font, Component.literal(info), infoX, panelTop + (panelHeight / 2) - 4, TEXT_BLACK, false);
+    }
+
+    private static int countClientItem(Minecraft mc, Item item) {
+        if (mc == null || mc.player == null || item == null) {
+            return 0;
+        }
+        int total = 0;
+        for (ItemStack stack : mc.player.getInventory().items) {
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        for (ItemStack stack : mc.player.getInventory().offhand) {
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
     }
 
     private void drawHoverableAttributeLine(

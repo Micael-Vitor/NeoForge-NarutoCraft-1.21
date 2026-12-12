@@ -112,6 +112,12 @@ public class ModEntities {
                     .build("light_bomb")
     );
 
+    public static final Supplier<EntityType<TrainingDummyEntity>> TRAINING_DUMMY =
+            ENTITY_TYPE.register("training_dummy", () -> EntityType.Builder
+                    .<TrainingDummyEntity>of(TrainingDummyEntity::new, MobCategory.MISC)
+                    .sized(0.6F, 1.95F)
+                    .build("training_dummy"));
+
     public static void register(IEventBus eventBus) {
         ENTITY_TYPE.register(eventBus);
     }

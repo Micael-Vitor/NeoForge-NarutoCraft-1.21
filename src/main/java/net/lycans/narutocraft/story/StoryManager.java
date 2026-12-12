@@ -2,8 +2,8 @@ package net.lycans.narutocraft.story;
 
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.entity.custom.StoryEntity;
+import net.lycans.narutocraft.entity.custom.TrainingDummyEntity;
 import net.lycans.narutocraft.entity.enemies.HostileEnemyEntity;
-import net.lycans.narutocraft.item.ModItens;
 import net.lycans.narutocraft.network.ModNetwork;
 import net.lycans.narutocraft.stats.ModAttachments;
 import net.lycans.narutocraft.stats.PlayerStats;
@@ -13,57 +13,40 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.Supplier;
 
 /**
  * Gerenciador da História Principal (lado do servidor).
- * Só começa a contabilizar/validar os objetivos de um capítulo depois que o jogador
- * clicar no botão "Iniciar Missão" no separador Story.
+ * Contabiliza objetivos apenas após o jogador clicar em "Iniciar Missão".
  */
 @EventBusSubscriber(modid = NarutoCraft.MODID)
 public class StoryManager {
 
-    // Mapa: UUID do jogador -> conjunto de índices de capítulos já iniciados (0, 1, 2...)
     private static final Map<UUID, Set<Integer>> STARTED_CHAPTERS_BY_PLAYER = new ConcurrentHashMap<>();
+    private static final Map<UUID, Double> PARTIAL_DISTANCE_BY_PLAYER = new ConcurrentHashMap<>();
 
-    // Mapa: UUID do jogador -> conjunto de IDs de inimigos derrotados ("mizuki", "zabuza", etc.)
-    private static final Map<UUID, Set<String>> DEFEATED_ENEMIES_BY_PLAYER = new ConcurrentHashMap<>();
+    public record ItemRequirement(java.util.function.Supplier<? extends Item> item, int amount) {}
 
-    // Registos auxiliares para requisitos de itens por capítulo
-    public record ItemRequirement(Supplier<? extends Item> item, int amount) {}
-
-    private static final ItemRequirement[] CHAPTER_1_ITEMS = {
-            new ItemRequirement(() -> Items.RED_DYE, 3),
-            new ItemRequirement(() -> Items.YELLOW_DYE, 3),
-            new ItemRequirement(() -> Items.BLUE_DYE, 3)
-    };
-
-    // Itens exigidos no Capítulo 2: 1 Kunai, 5 Shurikens e 3 Shurikens Gigantes
-    private static final ItemRequirement[] CHAPTER_2_ITEMS = {
-            new ItemRequirement(ModItens.KUNAI, 1),
-            new ItemRequirement(ModItens.SHURIKEN, 5),
-            new ItemRequirement(ModItens.GIANT_SHURIKEN, 3)
-    };
-
-    /**
-     * Marca o capítulo atual como iniciado para começar a contabilizar/validar os objetivos.
-     */
     public static void startCurrentChapter(ServerPlayer player) {
         if (player == null) {
             return;
@@ -78,17 +61,15 @@ public class StoryManager {
         STARTED_CHAPTERS_BY_PLAYER
                 .computeIfAbsent(player.getUUID(), ignored -> ConcurrentHashMap.newKeySet())
                 .add(current.index);
+        PARTIAL_DISTANCE_BY_PLAYER.remove(player.getUUID());
 
         player.sendSystemMessage(Component.literal(
-                "Missão iniciada: " + current.title + "! Agora os objetivos estão a ser contabilizados."
+                "Missão iniciada: " + current.title + "! Agora os objetivos estão sendo contabilizados."
         ).withStyle(ChatFormatting.YELLOW));
 
         evaluateAndSync(player);
     }
 
-    /**
-     * Verifica se o jogador já clicou em "Iniciar Missão" para o capítulo indicado.
-     */
     public static boolean hasStartedChapter(ServerPlayer player, StoryChapter chapter) {
         if (player == null || chapter == null) {
             return false;
@@ -97,72 +78,34 @@ public class StoryManager {
         return started != null && started.contains(chapter.index);
     }
 
-    private static void markEnemyDefeated(ServerPlayer player, String enemyId) {
-        if (player == null || enemyId == null || enemyId.isBlank()) {
-            return;
-        }
-        String normalizedId = enemyId.trim().toLowerCase(Locale.ROOT);
-        DEFEATED_ENEMIES_BY_PLAYER
-                .computeIfAbsent(player.getUUID(), ignored -> ConcurrentHashMap.newKeySet())
-                .add(normalizedId);
-    }
-
-    public static boolean hasDefeatedEnemy(ServerPlayer player, String enemyId) {
-        if (player == null || enemyId == null || enemyId.isBlank()) {
-            return false;
-        }
-        Set<String> defeated = DEFEATED_ENEMIES_BY_PLAYER.get(player.getUUID());
-        return defeated != null && defeated.contains(enemyId.trim().toLowerCase(Locale.ROOT));
-    }
-
-    /**
-     * Limpa estados temporários da sessão (capítulos iniciados e inimigos derrotados).
-     */
     public static void clearSessionStoryFlags(ServerPlayer player) {
         if (player != null) {
             STARTED_CHAPTERS_BY_PLAYER.remove(player.getUUID());
-            DEFEATED_ENEMIES_BY_PLAYER.remove(player.getUUID());
+            PARTIAL_DISTANCE_BY_PLAYER.remove(player.getUUID());
         }
     }
 
-    /**
-     * Condições automáticas por capítulo (exige que o capítulo tenha sido iniciado primeiro).
-     */
-    private static boolean isAutoConditionMet(
-            StoryChapter chapter,
-            ServerPlayer player,
-            PlayerStats stats,
-            StoryProgressData story
-    ) {
-        if (!hasStartedChapter(player, chapter)) {
-            return false;
+    public static int countInventoryItem(ServerPlayer player, Item item) {
+        if (player == null || item == null) {
+            return 0;
         }
-
-        return switch (chapter) {
-            case CHAPTER_1 -> false;
-            case CHAPTER_2 -> hasAllItems(player, CHAPTER_2_ITEMS);
-            case CHAPTER_3 -> hasItem(player, ModItens.KUNAI.get(), 3);
-            case CHAPTER_4 -> hasItem(player, ModItens.KUNAI.get(), 3);
-            case CHAPTER_5 -> hasDefeatedEnemy(player, "mizuki");
-        };
-    }
-
-    private static boolean isStoryNpc(Entity target, String expectedStoryId) {
-        return target instanceof StoryEntity storyEntity && storyEntity.isStoryId(expectedStoryId);
+        int total = 0;
+        Inventory inv = player.getInventory();
+        for (ItemStack stack : inv.items) {
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        for (ItemStack stack : inv.offhand) {
+            if (!stack.isEmpty() && stack.is(item)) {
+                total += stack.getCount();
+            }
+        }
+        return total;
     }
 
     public static boolean hasItem(ServerPlayer player, Item item, int requiredAmount) {
-        if (requiredAmount <= 0) {
-            return true;
-        }
-        if (player == null || item == null) {
-            return false;
-        }
-        return player.getInventory().clearOrCountMatchingItems(
-                stack -> !stack.isEmpty() && stack.is(item),
-                0,
-                player.inventoryMenu.getCraftSlots()
-        ) >= requiredAmount;
+        return requiredAmount <= 0 || countInventoryItem(player, item) >= requiredAmount;
     }
 
     public static boolean hasAllItems(ServerPlayer player, ItemRequirement... requirements) {
@@ -193,6 +136,142 @@ public class StoryManager {
         return true;
     }
 
+    /**
+     * Calcula o progresso atual/meta de cada objetivo de um capítulo no servidor.
+     */
+    public static List<StoryChapter.ObjectiveProgress> getChapterProgress(
+            ServerPlayer player,
+            StoryChapter chapter,
+            StoryProgressData story
+    ) {
+        List<StoryChapter.ObjectiveProgress> list = new ArrayList<>(chapter.objectiveDefs.size());
+        boolean started = hasStartedChapter(player, chapter);
+
+        for (StoryChapter.ChapterObjective def : chapter.objectiveDefs) {
+            int current = switch (def.kind()) {
+                case ITEM_COUNT -> started && def.itemSupplier() != null
+                        ? countInventoryItem(player, def.itemSupplier().get())
+                        : 0;
+                case NPC_DELIVERY -> story.currentChapterReady() ? 1 : 0;
+                case DUMMY_HITS -> started ? story.dummyHits() : 0;
+                case BLOCKS_WALKED -> started ? story.blocksWalked() : 0;
+                case BLOCKED_HITS -> started ? story.blockedHits() : 0;
+                case ENEMY_DEFEATED -> started && "mizuki".equalsIgnoreCase(def.targetId()) && story.mizukiDefeated()
+                        ? 1
+                        : 0;
+            };
+            list.add(new StoryChapter.ObjectiveProgress(def.label(), current, def.target()));
+        }
+
+        return list;
+    }
+
+    private static boolean areAllObjectivesMet(
+            ServerPlayer player,
+            StoryChapter chapter,
+            StoryProgressData story
+    ) {
+        if (!hasStartedChapter(player, chapter)) {
+            return false;
+        }
+        List<StoryChapter.ObjectiveProgress> entries = getChapterProgress(player, chapter, story);
+        if (entries.isEmpty()) {
+            return false;
+        }
+        for (StoryChapter.ObjectiveProgress entry : entries) {
+            if (!entry.isCompleted()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public static void onTrainingDummyHit(ServerPlayer player, TrainingDummyEntity dummy, float damageDealt) {
+        if (player == null || dummy == null || damageDealt <= 0.0F) {
+            return;
+        }
+
+        StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
+        if (story == null || story.isAllCompleted()) {
+            return;
+        }
+
+        StoryChapter current = story.getCurrentChapter();
+        if (!hasStartedChapter(player, current)) {
+            return;
+        }
+
+        player.setData(ModAttachments.STORY_PROGRESS, story.withIncrementedDummyHit());
+        evaluateAndSync(player);
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTickPost(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
+            return;
+        }
+        if (player.isPassenger() || player.isFallFlying()) {
+            return;
+        }
+
+        double dx = player.getX() - player.xo;
+        double dz = player.getZ() - player.zo;
+        double stepDist = Math.hypot(dx, dz);
+
+        // Ignora deslocamentos bruscos de teleporte (> 4 blocos em 1 tick)
+        if (stepDist <= 0.0001D || stepDist > 4.0D) {
+            return;
+        }
+
+        StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
+        if (story == null || story.isAllCompleted()) {
+            return;
+        }
+
+        StoryChapter current = story.getCurrentChapter();
+        if (!hasStartedChapter(player, current)) {
+            return;
+        }
+
+        double accumulated = PARTIAL_DISTANCE_BY_PLAYER.getOrDefault(player.getUUID(), 0.0D) + stepDist;
+        int wholeBlocks = (int) Math.floor(accumulated);
+
+        if (wholeBlocks > 0) {
+            PARTIAL_DISTANCE_BY_PLAYER.put(player.getUUID(), accumulated - wholeBlocks);
+            player.setData(ModAttachments.STORY_PROGRESS, story.withAddedBlocksWalked(wholeBlocks));
+            evaluateAndSync(player);
+        } else {
+            PARTIAL_DISTANCE_BY_PLAYER.put(player.getUUID(), accumulated);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onShieldBlock(LivingShieldBlockEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.level().isClientSide()) {
+            return;
+        }
+        if (event.getBlockedDamage() <= 0.0F) {
+            return;
+        }
+
+        StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
+        if (story == null || story.isAllCompleted()) {
+            return;
+        }
+
+        StoryChapter current = story.getCurrentChapter();
+        if (!hasStartedChapter(player, current)) {
+            return;
+        }
+
+        player.setData(ModAttachments.STORY_PROGRESS, story.withIncrementedBlockedHit());
+        evaluateAndSync(player);
+    }
+
+    private static boolean isStoryNpc(Entity target, String expectedStoryId) {
+        return target instanceof StoryEntity storyEntity && storyEntity.isStoryId(expectedStoryId);
+    }
+
     @SubscribeEvent
     public static void onInteractEntity(PlayerInteractEvent.EntityInteract event) {
         if (event.getLevel().isClientSide() || event.getHand() != InteractionHand.MAIN_HAND) {
@@ -212,19 +291,25 @@ public class StoryManager {
         if (current == StoryChapter.CHAPTER_1 && isStoryNpc(event.getTarget(), "naruto")) {
             if (!hasStartedChapter(player, StoryChapter.CHAPTER_1)) {
                 player.sendSystemMessage(Component.literal(
-                        "Naruto: Abre o separador Story (V) e clica em \"Iniciar Missão\" antes de falares comigo!"
+                        "Naruto: Abra a aba Story (V) e clique em \"Iniciar Missão\" antes de falar comigo!"
                 ).withStyle(ChatFormatting.YELLOW));
                 return;
             }
 
             if (story.currentChapterReady()) {
                 player.sendSystemMessage(Component.literal(
-                        "Naruto: Já recebi as tintas! Abre o separador Story para concluir o capítulo."
+                        "Naruto: Já recebi as tintas! Abra a aba Story para concluir o capítulo."
                 ));
                 return;
             }
 
-            if (!consumeItems(player, CHAPTER_1_ITEMS)) {
+            ItemRequirement[] chapter1Items = {
+                    new ItemRequirement(net.minecraft.world.item.Items.RED_DYE::asItem, 3),
+                    new ItemRequirement(net.minecraft.world.item.Items.YELLOW_DYE::asItem, 3),
+                    new ItemRequirement(net.minecraft.world.item.Items.BLUE_DYE::asItem, 3)
+            };
+
+            if (!consumeItems(player, chapter1Items)) {
                 player.sendSystemMessage(Component.literal(
                         "Naruto: Preciso de 3 tintas vermelhas, 3 amarelas e 3 azuis!"
                 ));
@@ -234,7 +319,7 @@ public class StoryManager {
             player.setData(ModAttachments.STORY_PROGRESS, story.withReady(true));
             ModNetwork.syncStoryToPlayer(player);
             player.sendSystemMessage(Component.literal(
-                    "Entregaste as tintas ao Naruto! Abre o separador Story para concluir o capítulo."
+                    "Você entregou as tintas ao Naruto! Abra a aba Story para concluir o capítulo."
             ));
         }
     }
@@ -280,6 +365,9 @@ public class StoryManager {
         if (event.getEntity().level().isClientSide() || event.getNewDamage() <= 0.0F) {
             return;
         }
+        if (event.getEntity() instanceof TrainingDummyEntity) {
+            return;
+        }
         Entity attacker = event.getSource().getEntity();
         if (attacker instanceof ServerPlayer player && event.getEntity() != player) {
             StoryProgressData current = player.getData(ModAttachments.STORY_PROGRESS);
@@ -302,15 +390,18 @@ public class StoryManager {
             boolean activeChapterStarted = !current.isAllCompleted()
                     && hasStartedChapter(player, current.getCurrentChapter());
 
-            // Só contabiliza a derrota do inimigo se o capítulo ativo já tiver sido iniciado
             if (activeChapterStarted && victim instanceof HostileEnemyEntity enemy) {
-                String enemyId = enemy.getEnemyTypeId();
-                markEnemyDefeated(player, enemyId);
-
-                if (current.getCurrentChapter() == StoryChapter.CHAPTER_5 && "mizuki".equals(enemyId)) {
-                    player.sendSystemMessage(Component.literal(
-                            "Derrotaste o Mizuki! Abre o separador Story (V) para concluir o Capítulo 5."
-                    ).withStyle(ChatFormatting.GOLD));
+                String enemyId = enemy.getEnemyTypeId() != null
+                        ? enemy.getEnemyTypeId().trim().toLowerCase(Locale.ROOT)
+                        : "";
+                if ("mizuki".equals(enemyId)) {
+                    current = current.withMizukiDefeated(true);
+                    player.setData(ModAttachments.STORY_PROGRESS, current);
+                    if (current.getCurrentChapter() == StoryChapter.CHAPTER_5) {
+                        player.sendSystemMessage(Component.literal(
+                                "Você derrotou Mizuki! Abra a aba Story (V) para concluir o Capítulo 5."
+                        ).withStyle(ChatFormatting.GOLD));
+                    }
                 }
             }
 
@@ -321,11 +412,7 @@ public class StoryManager {
         }
     }
 
-    /**
-     * Reavalia se o capítulo atual está pronto para conclusão e sincroniza com o cliente.
-     */
     public static void evaluateAndSync(ServerPlayer player) {
-        PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
         StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
 
         if (story.isAllCompleted()) {
@@ -335,15 +422,12 @@ public class StoryManager {
         }
 
         StoryChapter current = story.getCurrentChapter();
-        boolean met = story.currentChapterReady() || isAutoConditionMet(current, player, stats, story);
+        boolean met = story.currentChapterReady() || areAllObjectivesMet(player, current, story);
 
         player.setData(ModAttachments.STORY_PROGRESS, story.withReady(met));
         ModNetwork.syncStoryToPlayer(player);
     }
 
-    /**
-     * Reinicia o progresso da história do jogador e limpa flags temporárias.
-     */
     public static void resetStoryProgress(ServerPlayer player) {
         if (player == null) {
             return;
@@ -353,15 +437,14 @@ public class StoryManager {
         evaluateAndSync(player);
     }
 
-    /**
-     * Conclui o capítulo atual caso esteja pronto, atribui AP/TP e avança para o próximo.
-     */
     public static boolean completeCurrentChapter(ServerPlayer player) {
         evaluateAndSync(player);
         StoryProgressData story = player.getData(ModAttachments.STORY_PROGRESS);
         if (!story.currentChapterReady()) {
             return false;
         }
+
+        PARTIAL_DISTANCE_BY_PLAYER.remove(player.getUUID());
 
         StoryChapter completed = story.getCurrentChapter();
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
@@ -373,13 +456,7 @@ public class StoryManager {
         int newHighest = Math.max(story.highestCompletedIndex(), completed.index);
         int nextIndex = completed.hasNext() ? completed.next().index : completed.index;
 
-        StoryProgressData advanced = new StoryProgressData(
-                nextIndex,
-                newHighest,
-                story.mobsDefeated(),
-                story.combatHitsLanded(),
-                false
-        );
+        StoryProgressData advanced = story.forNextChapter(nextIndex, newHighest);
         player.setData(ModAttachments.STORY_PROGRESS, advanced);
 
         ModNetwork.syncToPlayer(player);

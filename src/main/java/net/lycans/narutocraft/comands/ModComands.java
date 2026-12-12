@@ -7,6 +7,7 @@ import java.util.Locale;
 import net.lycans.narutocraft.NarutoCraft;
 import net.lycans.narutocraft.entity.ModEntities;
 import net.lycans.narutocraft.entity.custom.StoryEntity;
+import net.lycans.narutocraft.entity.custom.TrainingDummyEntity;
 import net.lycans.narutocraft.entity.enemies.HostileEnemyEntity;
 import net.lycans.narutocraft.network.ModNetwork;
 import net.lycans.narutocraft.stats.ModAttachments;
@@ -14,7 +15,7 @@ import net.lycans.narutocraft.stats.NinjutsuAttackLogic;
 import net.lycans.narutocraft.stats.PlayerStats;
 import net.lycans.narutocraft.stats.StatAttributeApplier;
 import net.lycans.narutocraft.story.StoryManager;
-import net.lycans.narutocraft.story.StoryProgressData;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -105,15 +106,18 @@ public class ModComands {
                                 .executes(ctx -> resetStats(ctx.getSource().getPlayerOrException())))
 
                         // =================================================================
-                        // COMANDOS DE TESTE DO MODO HISTÓRIA (NPCs E RESET)
+                        // COMANDOS DE TESTE DO MODO HISTÓRIA (NPCs, BONECO E RESET)
+                        // Uso: /ncstats story spawn naruto | /ncstats story spawn dummy
                         // =================================================================
                         .then(Commands.literal("story")
                                 .then(Commands.literal("reset")
                                         .executes(ctx -> resetStory(ctx.getSource().getPlayerOrException())))
                                 .then(Commands.literal("spawn")
+                                        .then(Commands.literal("dummy")
+                                                .executes(ctx -> spawnTrainingDummy(ctx.getSource().getPlayerOrException())))
                                         .then(Commands.argument("id", StringArgumentType.word())
                                                 .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(
-                                                        new String[]{"naruto", "kakashi", "guy"},
+                                                        new String[]{"naruto", "kakashi", "guy", "dummy"},
                                                         builder
                                                 ))
                                                 .executes(ctx -> spawnStoryNpc(
@@ -144,7 +148,7 @@ public class ModComands {
         PlayerStats stats = player.getData(ModAttachments.PLAYER_STATS);
         player.sendSystemMessage(Component.literal(
                 String.format(Locale.US,
-                        "STR: %d | VIT: %d | RES: %d | NIN: %d | TP: %d | CHK: %d/%d | STM: %d/%d",
+                        "STR: %d | SPD: %d | VIT: %d | RES: %d | NIN: %d | TP: %d | CHK: %d/%d | STM: %d/%d",
                         stats.strength(),
                         stats.speed(),
                         stats.vitality(),
@@ -257,9 +261,36 @@ public class ModComands {
     }
 
     /**
+     * Invoca um Boneco de Treinamento (TrainingDummyEntity) na posição do jogador.
+     * Só é removido quando atingido com uma picareta.
+     */
+    private static int spawnTrainingDummy(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        TrainingDummyEntity dummy = ModEntities.TRAINING_DUMMY.get().create(level);
+        if (dummy == null) {
+            player.sendSystemMessage(Component.literal("Não foi possível criar o TrainingDummyEntity."));
+            return 0;
+        }
+
+        dummy.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0.0F);
+        dummy.setPersistenceRequired();
+        level.addFreshEntity(dummy);
+
+        player.sendSystemMessage(Component.literal(
+                "Boneco de treinamento invocado! (Bata com uma picareta para remover)"
+        ).withStyle(ChatFormatting.GREEN));
+        return 1;
+    }
+
+    /**
      * Invoca um NPC da história (StoryEntity) na posição do jogador com o ID informado.
+     * Se o ID for "dummy", redireciona para invocar o boneco de treinamento.
      */
     private static int spawnStoryNpc(ServerPlayer player, String storyId) {
+        if ("dummy".equalsIgnoreCase(storyId)) {
+            return spawnTrainingDummy(player);
+        }
+
         ServerLevel level = player.serverLevel();
         StoryEntity npc = ModEntities.STORY_ENTITY.get().create(level);
         if (npc == null) {
